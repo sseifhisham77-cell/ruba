@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>حسابي | رُبى</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="account.css">
+    <script src="supabase-config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="demo-projects.js"></script>
+</head>
+
+<body>
+    <header class="acc-header">
+        <div class="acc-wrap acc-header-inner">
+            <a class="acc-logo" href="index.html"><span class="acc-logo-mark">ر</span><span>رُبى</span></a>
+            <nav aria-label="روابط الحساب">
+                <a href="index.html#projects">المشروعات</a>
+                <a href="index.html#client-services">احجز موعدًا</a>
+                <a href="index.html#contact">تواصل معنا</a>
+                <button id="logoutBtn" type="button">تسجيل الخروج</button>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="acc-hero" aria-labelledby="acc-title">
+            <div class="acc-wrap acc-hero-inner">
+                <div class="acc-avatar" id="acc-avatar" aria-hidden="true">ر</div>
+                <div>
+                    <p class="acc-kicker">حسابي</p>
+                    <h1 id="acc-title">جارٍ تحميل حسابك...</h1>
+                    <p class="acc-sub" id="acc-sub"></p>
+                </div>
+            </div>
+        </section>
+
+        <div class="acc-wrap">
+            <section class="acc-stats" aria-label="ملخص الحساب">
+                <div class="acc-stat"><strong id="stat-projects">—</strong><span>مشروعاتك</span></div>
+                <div class="acc-stat"><strong id="stat-progress">—</strong><span>متوسط نسبة الإنجاز</span></div>
+                <div class="acc-stat"><strong id="stat-appointment">—</strong><span>أقرب موعد</span></div>
+            </section>
+
+            <div class="acc-layout">
+                <section class="acc-main">
+                    <div class="acc-section-head"><h2>مشروعاتك</h2></div>
+                    <div id="projects-list" aria-live="polite" aria-busy="true">
+                        <div class="acc-skeleton"></div>
+                    </div>
+
+                    <div class="acc-section-head"><h2 id="suggest-title">مشروعات مقترحة لك</h2><a href="index.html#projects">كل المشروعات</a></div>
+                    <div id="suggestions" class="acc-suggestions"></div>
+                </section>
+
+                <aside class="acc-side">
+                    <article class="acc-card">
+                        <h2>بياناتك</h2>
+                        <dl class="acc-dl" id="profile-list"></dl>
+                    </article>
+                    <article class="acc-card">
+                        <h2>مواعيدك</h2>
+                        <div id="appointments-list" class="acc-appointments"></div>
+                        <a class="acc-btn" href="index.html#client-services">احجز موعدًا جديدًا</a>
+                    </article>
+                    <article class="acc-card">
+                        <h2>تحتاج مساعدة؟</h2>
+                        <p>فريق رُبى يساعدك في اختيار الوحدة أو متابعة مشروعك.</p>
+                        <a class="acc-btn acc-btn-outline" href="index.html#contact">تواصل مع الفريق</a>
+                    </article>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <script src="account.js"></script>
+</body>
+
+</html>
