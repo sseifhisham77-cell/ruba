@@ -126,16 +126,22 @@ document.addEventListener("DOMContentLoaded", async () => {
         const email = document.getElementById("gate-email").value;
         const password = document.getElementById("gate-password").value;
         
-        try {
-            // 2. بنبعت الـ captchaToken جوا الـ options
+                try {
+            // 1. هنحفظ المصدر هنا قبل ما نبعت الطلب عشان نمنع السباق
+            sessionStorage.setItem('login_source', 'gate');
+
+            // 2. بنبعت الطلب
             const { error } = await supabaseClient.auth.signInWithPassword({ 
                 email, 
                 password,
                 options: { captchaToken } 
             });
             
-            if (error) throw error;
-            sessionStorage.setItem('login_source', 'gate');
+            if (error) {
+                // لو حصل خطأ، بنمسح المصدر عشان ميعملش مشاكل
+                sessionStorage.removeItem('login_source');
+                throw error;
+            }
             
         } catch (error) {
             status.textContent = error.message === "Invalid login credentials" ? "البريد أو كلمة المرور غير صحيحة." : error.message;
