@@ -50,58 +50,72 @@ document.addEventListener("DOMContentLoaded", () => {
             gate.classList.remove("hidden");
         }
     }, 1800); // 1.8s animation
+});
 
-    // أزرار البوابة
-    document.getElementById("gate-show-login-btn")?.addEventListener("click", () => {
-        document.getElementById("gate-welcome-view").classList.remove("active");
-        document.getElementById("gate-login-view").classList.add("active");
-    });
+// أزرار البوابة
+document.getElementById("gate-show-login-btn")?.addEventListener("click", () => {
+    document.getElementById("gate-welcome-view").classList.remove("active");
+    document.getElementById("gate-login-view").classList.add("active");
+});
 
-    document.getElementById("gate-back-btn")?.addEventListener("click", () => {
-        document.getElementById("gate-login-view").classList.remove("active");
-        document.getElementById("gate-welcome-view").classList.add("active");
-    });
+document.getElementById("gate-back-btn")?.addEventListener("click", () => {
+    document.getElementById("gate-login-view").classList.remove("active");
+    document.getElementById("gate-welcome-view").classList.add("active");
+});
 
-    document.getElementById("gate-browse-btn")?.addEventListener("click", () => {
-        gate.classList.add("hidden");
-        sessionStorage.setItem('roba_gate_passed', 'true');
-    });
+document.getElementById("gate-browse-btn")?.addEventListener("click", () => {
+    gate.classList.add("hidden");
+    sessionStorage.setItem('roba_gate_passed', 'true');
+});
 
-    // تسجيل الدخول من البوابة
-        document.getElementById("gate-login-form")?.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const formEl = e.target;
-        const btn = document.getElementById("gate-submit-btn");
-        const status = document.getElementById("gate-login-status");
-        const email = document.getElementById("gate-email").value;
-        const password = document.getElementById("gate-password").value;
-        const captchaToken = captchaFor(formEl);
+// تسجيل الدخول من البوابة
+document.getElementById("gate-login-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const formEl = e.target;
+    const btn = document.getElementById("gate-submit-btn");
+    const status = document.getElementById("gate-login-status");
+    const email = document.getElementById("gate-email").value;
+    const password = document.getElementById("gate-password").value;
+    const captchaToken = captchaFor(formEl);
 
-        if (!captchaToken) {
-            status.textContent = "أكمل خطوة التحقق الأمني أولاً.";
-            status.style.color = "red";
-            return;
-        }
+    if (!captchaToken) {
+        status.textContent = "أكمل خطوة التحقق الأمني أولاً.";
+        status.style.color = "red";
+        return;
+    }
 
-        btn.disabled = true; btn.textContent = "جارٍ الدخول..."; status.textContent = "";
+    btn.disabled = true; btn.textContent = "جارٍ الدخول..."; status.textContent = "";
+    sessionStorage.setItem('login_source', 'gate');
 
-        // بنحفظ إنه داخل من البوابة عشان نعرف نظهر شاشة النجاح
-        sessionStorage.setItem('login_source', 'gate');
+    try {
+        const { error } = await supabaseClient.auth.signInWithPassword({ email, password, options: { captchaToken } });
+        if (error) throw error;
+    } catch (error) {
+        sessionStorage.removeItem('login_source');
+        status.textContent = error.message === "Invalid login credentials"
+            ? "البريد أو كلمة المرور غير صحيحة"
+            : (error.message || "حدث خطأ أثناء تسجيل الدخول");
+        status.style.color = "red";
+        btn.disabled = false; btn.textContent = "دخول";
+    } finally {
+        resetCaptcha(formEl);
+    }
+});
 
-        try {
-            const { error } = await supabaseClient.auth.signInWithPassword({ email, password, options: { captchaToken } });
-            if (error) throw error;
-        } catch (error) {
-            sessionStorage.removeItem('login_source');
-            status.textContent = error.message === "Invalid login credentials"
-                ? "البريد أو كلمة المرور غير صحيحة"
-                : (error.message || "حدث خطأ أثناء تسجيل الدخول");
-            status.style.color = "red";
-            btn.disabled = false; btn.textContent = "دخول";
-        } finally {
-            resetCaptcha(formEl);
-        }
-    });
+document.getElementById("gate-forgot-password-link")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    document.getElementById("welcome-gate")?.classList.add("hidden");
+    sessionStorage.setItem('roba_gate_passed', 'true');
+    openAuthDialog();
+});
+
+document.getElementById("gate-register-link")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    document.getElementById("welcome-gate")?.classList.add("hidden");
+    sessionStorage.setItem('roba_gate_passed', 'true');
+    openAuthDialog();
+    setClientAuthMode("register");
+});
 
 // =========================================
 // 2. مراقبة تسجيل الدخول (Success Messages & Admin)
@@ -137,12 +151,12 @@ if (supabaseClient) {
             }
 
             // التحقق من صلاحية الأدمن وإظهار الزرار
-                supabaseClient.from('client_profiles').select('role').eq('id', session.user.id).single()                    .then(({ data }) => {
-                    const adminBtn = document.getElementById("nav-admin-btn");
-                    if (data && data.role === 'admin' && adminBtn) {
-                        adminBtn.style.display = "inline-block";
-                    }
-                });
+            supabaseClient.from('client_profiles').select('role').eq('id', session.user.id).single().then(({ data }) => {
+                const adminBtn = document.getElementById("nav-admin-btn");
+                if (data && data.role === 'admin' && adminBtn) {
+                    adminBtn.style.display = "inline-block";
+                }
+            });
         }
 
         if (event === "SIGNED_OUT") {
