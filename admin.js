@@ -10,8 +10,8 @@ async function checkAdmin() {
     }
     
     // التحقق من الصلاحية
-    const { data: staff } = await client.from('staff_allowlist').select('role').eq('email', user.email).single();
-    if (!staff || staff.role !== 'admin') {
+    const { data: profile } = await client.from('client_profiles').select('role').eq('id', user.id).single();
+    if (!profile || profile.role !== 'admin') {
         alert("غير مصرح لك بالدخول لهذه الصفحة.");
         window.location.href = "account.html";
         return null;

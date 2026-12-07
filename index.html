@@ -20,14 +20,13 @@
 </head>
 
 <body>
-    <!-- 1. شاشة اللوجو (Splash) -->
+    <!-- 1. شاشة اللوجو -->
     <div id="splash-screen">
         <div class="splash-logo">ر<span>ُبى</span></div>
     </div>
 
-    <!-- 2. شاشة الترحيب والدخول (Welcome Gate) -->
+    <!-- 2. شاشة الترحيب -->
     <div id="welcome-gate" class="welcome-gate hidden">
-        <!-- واجهة الترحيب -->
         <div id="gate-welcome-view" class="gate-view active">
             <div class="gate-content">
                 <div class="gate-logo">رُبى</div>
@@ -41,7 +40,6 @@
             </div>
         </div>
 
-        <!-- واجهة تسجيل الدخول -->
         <div id="gate-login-view" class="gate-view">
             <div class="gate-content gate-login-card">
                 <button id="gate-back-btn" class="gate-back-btn">← رجوع</button>
@@ -62,11 +60,10 @@
             </div>
         </div>
 
-        <!-- شاشة النجاح الكاملة -->
         <div id="gate-success-view" class="gate-view">
             <div class="gate-success-content">
                 <div class="success-icon-anim">✓</div>
-                <h2>أهلاً بك مجدداً!</h2>
+                <h2 id="gate-success-name">أهلاً بك مجدداً!</h2>
                 <p>تم تسجيل الدخول بنجاح. جاري تحويلك...</p>
             </div>
         </div>
@@ -91,6 +88,12 @@
                 <a href="#projects">مشروعاتنا</a>
                 <a href="#experience">رؤيتنا</a>
                 <a href="#contact">تواصل معنا</a>
+
+                <!-- زرار لوحة التحكم (مخفي في الأول) -->
+                <a href="admin.html" id="nav-admin-btn"
+                    style="display: none; padding: 9px 14px; border-radius: 10px; background: var(--gold-grad); color: var(--ink); font-weight: 800; font-size: 0.85rem; box-shadow: var(--shadow-gold); text-decoration: none;">لوحة
+                    التحكم</a>
+
                 <button class="nav-account" id="nav-client-account" type="button" aria-label="تسجيل الدخول">
                     <svg class="nav-account-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <circle cx="12" cy="8" r="3.5"></circle>
@@ -454,14 +457,13 @@
     </dialog>
 
     <!-- بوكس النجاح (يظهر لو سجل من جوا الموقع) -->
-    < <!-- بوكس النجاح (يظهر لو سجل من جوا الموقع) -->
-        <dialog id="in-site-success-dialog" class="in-site-success">
-            <div class="in-site-success-content">
-                <div class="success-icon-anim">✓</div>
-                <h2 id="gate-success-name">أهلاً بك مجدداً!</h2>
-                <p>تم تسجيل الدخول بنجاح. جاري تحويلك...</p>
-            </div>
-        </dialog>
+    <dialog id="in-site-success-dialog" class="in-site-success">
+        <div class="in-site-success-content">
+            <div class="success-icon-anim">✓</div>
+            <h2 id="in-site-success-name">أهلاً بك مجدداً</h2>
+            <p>تم تسجيل الدخول بنجاح إلى حسابك.</p>
+        </div>
+    </dialog>
 </body>
 
 </html>
