@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>كل المشروعات | رُبى للتطوير العقاري</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css" />
+    <script src="supabase-config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="demo-projects.js"></script>
+</head>
+
+<body>
+    <header class="site-header scrolled" id="top">
+        <div class="container nav-wrap">
+            <a class="logo" href="index.html">
+                <span class="logo-symbol">ر</span>
+                <span class="logo-text">رُبى<small>للتطوير العقاري</small></span>
+            </a>
+            <nav class="main-nav">
+                <a href="index.html">الرئيسية</a>
+                <a href="index.html#about">عن رُبى</a>
+                <a href="projects.html" style="color: var(--gold-light);">المشروعات</a>
+                <a href="index.html#contact">تواصل معنا</a>
+                <a class="nav-cta" href="index.html#contact">احجز استشارتك <span>↖</span></a>
+            </nav>
+        </div>
+    </header>
+
+    <main style="padding-top: 120px; padding-bottom: 80px;">
+        <div class="container">
+            <div class="projects-heading">
+                <div>
+                    <div class="section-label"><span>دليل المشروعات</span></div>
+                    <div class="projects-title" style="margin-top:12px">
+                        <p class="eyebrow">استكشف كافة الوجهات</p>
+                        <h2>جميع مشروعات <em>رُبى</em></h2>
+                    </div>
+                </div>
+                <a class="underlined-link" href="index.html" style="margin-top:0">العودة للرئيسية <span>←</span></a>
+            </div>
+
+            <div class="project-grid" id="all-projects-grid" aria-live="polite"></div>
+            <p class="projects-empty" id="all-projects-empty" hidden>لا توجد مشروعات متاحة حالياً.</p>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-content">
+            <a class="logo" href="index.html"><span class="logo-symbol">ر</span><span class="logo-text">رُبى<small>للتطوير العقاري</small></span></a>
+            <p>نبني قيمة تدوم.</p>
+            <span>© <span id="year"></span> رُبى للتطوير العقاري</span>
+            <a class="back-top" href="#top">العودة للأعلى ↑</a>
+        </div>
+    </footer>
+
+    <script>
+        document.getElementById("year").textContent = new Date().getFullYear();
+
+        const cfg = window.ROBA_CONFIG ?? {};
+        const client = cfg.supabaseUrl && cfg.publishableKey && window.supabase?.createClient
+            ? window.supabase.createClient(cfg.supabaseUrl, cfg.publishableKey)
+            : null;
+
+        async function loadAllProjects() {
+            const grid = document.getElementById("all-projects-grid");
+            const empty = document.getElementById("all-projects-empty");
+            let published = [];
+
+            if (client) {
+                try {
+                    const { data } = await client
+                        .from("projects")
+                        .select("id,name,city,category,summary,cover_image_url,status,display_order")
+                        .eq("is_published", true)
+                        .order("display_order", { ascending: true });
+                    published = data ?? [];
+                } catch {
+                    published = [];
+                }
+            }
+
+            const all = [...published, ...(window.ROBA_DEMO_PROJECTS ?? [])];
+            if (!all.length) {
+                empty.hidden = false;
+                return;
+            }
+
+            grid.innerHTML = all.map((p, index) => `
+                <article class="project-card reveal visible">
+                    <div class="project-image-wrap">
+                        <a class="project-image project-live-${(index % 4) + 1}" href="index.html#contact">
+                            ${p.cover_image_url ? `<img src="${p.cover_image_url}" alt="${p.name}" loading="lazy">` : ""}
+                            <span class="project-arrow">↖</span>
+                            ${p.status ? `<span class="project-status-badge">${p.status}</span>` : ""}
+                        </a>
+                    </div>
+                    <div class="project-meta">
+                        <span>${p.city || "مشروعات رُبى"}</span>
+                        <span>${p.category || "سكني"}</span>
+                    </div>
+                    <h3>${p.name}</h3>
+                    <p>${p.summary || "تعرّف على تفاصيل المشروع وتواصل مع فريق رُبى."}</p>
+                    <a class="project-open" href="index.html#contact">طلب تفاصيل وحجز ←</a>
+                </article>
+            `).join("");
+        }
+
+        loadAllProjects();
+    </script>
+</body>
+
+</html>

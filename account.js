@@ -192,7 +192,9 @@ async function init() {
 
 $("#logoutBtn").addEventListener("click", async () => {
     await client.auth.signOut();
+    localStorage.removeItem("roba_logged_in");
+    sessionStorage.removeItem("roba_gate_passed");
+    sessionStorage.removeItem("login_source");
     window.location.href = "index.html";
 });
-
 init();

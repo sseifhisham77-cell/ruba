@@ -64,7 +64,8 @@ document.getElementById("gate-back-btn")?.addEventListener("click", () => {
 });
 
 document.getElementById("gate-browse-btn")?.addEventListener("click", () => {
-    gate.classList.add("hidden");
+    const gate = document.getElementById("welcome-gate");
+    if (gate) gate.classList.add("hidden");
     sessionStorage.setItem('roba_gate_passed', 'true');
 });
 
@@ -74,7 +75,7 @@ document.getElementById("gate-login-form")?.addEventListener("submit", async (e)
     const formEl = e.target;
     const btn = document.getElementById("gate-submit-btn");
     const status = document.getElementById("gate-login-status");
-    const email = document.getElementById("gate-email").value;
+    const email = document.getElementById("gate-email").value.trim();
     const password = document.getElementById("gate-password").value;
     const captchaToken = captchaFor(formEl);
 
@@ -84,11 +85,17 @@ document.getElementById("gate-login-form")?.addEventListener("submit", async (e)
         return;
     }
 
-    btn.disabled = true; btn.textContent = "جارٍ الدخول..."; status.textContent = "";
+    btn.disabled = true;
+    btn.textContent = "جارٍ الدخول...";
+    status.textContent = "";
     sessionStorage.setItem('login_source', 'gate');
 
     try {
-        const { error } = await supabaseClient.auth.signInWithPassword({ email, password, options: { captchaToken } });
+        const { error } = await supabaseClient.auth.signInWithPassword({
+            email,
+            password,
+            options: { captchaToken }
+        });
         if (error) throw error;
     } catch (error) {
         sessionStorage.removeItem('login_source');
@@ -96,7 +103,8 @@ document.getElementById("gate-login-form")?.addEventListener("submit", async (e)
             ? "البريد أو كلمة المرور غير صحيحة"
             : (error.message || "حدث خطأ أثناء تسجيل الدخول");
         status.style.color = "red";
-        btn.disabled = false; btn.textContent = "دخول";
+        btn.disabled = false;
+        btn.textContent = "دخول";
     } finally {
         resetCaptcha(formEl);
     }
@@ -122,8 +130,6 @@ document.getElementById("gate-register-link")?.addEventListener("click", (e) => 
 // =========================================
 if (supabaseClient) {
     supabaseClient.auth.onAuthStateChange((event, session) => {
-        // مزامنة واجهة الحساب مع حالة Supabase الفعلية، بما فيها أول تحميل للصفحة.
-        // نؤجل تحميل بيانات لوحة العميل حتى تنتهي دورة إشعار المصادقة.
         if (["INITIAL_SESSION", "SIGNED_IN", "SIGNED_OUT", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event)) {
             setTimeout(() => setClientSession(session), 0);
         }
@@ -137,42 +143,69 @@ if (supabaseClient) {
             const gate = document.getElementById("welcome-gate");
             const inSiteDialog = document.getElementById("in-site-success-dialog");
             const adminChoiceDialog = document.getElementById("admin-choice-dialog");
+            const clientDialog = document.getElementById("client-auth-dialog");
             const adminBtn = document.getElementById("nav-admin-btn");
 
-            supabaseClient.from('client_profiles').select('role').eq('id', session.user.id).single().then(({ data }) => {
-                const isAdmin = data && data.role === 'admin';
-                if (isAdmin && adminBtn) adminBtn.style.display = "inline-block";
+            supabaseClient
+                .from('client_profiles')
+                .select('role')
+                .eq('id', session.user.id)
+                .single()
+                .then(({ data, error }) => {
+                    const isAdmin = !error && data?.role === 'admin';
+                    if (isAdmin && adminBtn) {
+                        adminBtn.style.display = "inline-block";
+                    }
 
-                // لو أدمن ودي أول مرة يسجل فيها دخول فعليًا، اعرض نافذة الاختيار بدل الرسالة العادية
-                if (isAdmin && loginSource && adminChoiceDialog) {
-                    if (loginSource === 'gate' && gate) gate.classList.add("hidden");
-                    document.getElementById("client-auth-dialog")?.close();
-                    document.getElementById("admin-choice-name").textContent = userName;
-                    adminChoiceDialog.showModal();
-                    sessionStorage.setItem('roba_gate_passed', 'true');
-                    sessionStorage.removeItem('login_source');
-                    return;
-                }
-
-                // المسار العادي للعميل
-                if (loginSource === 'gate' && gate) {
-                    document.getElementById("gate-success-name").textContent = greeting;
-                    document.getElementById("gate-login-view").classList.remove("active");
-                    document.getElementById("gate-success-view").classList.add("active");
-                    setTimeout(() => {
-                        gate.classList.add("hidden");
-                        sessionStorage.removeItem('login_source');
+                    // لو أدمن ومسجل دخول الآن (من البوابة أو من الموقع)، اعرض نافذة الاختيار
+                    if (isAdmin && loginSource && adminChoiceDialog) {
+                        if (gate) gate.classList.add("hidden");
+                        if (clientDialog?.open) clientDialog.close();
+                        document.getElementById("admin-choice-name").textContent = userName;
+                        if (!adminChoiceDialog.open) adminChoiceDialog.showModal();
                         sessionStorage.setItem('roba_gate_passed', 'true');
-                    }, 2500);
-                } else if (loginSource === 'site' && inSiteDialog) {
-                    document.getElementById("client-auth-dialog")?.close();
-                    document.getElementById("in-site-success-name").textContent = `${greeting} في رُبى`;
-                    inSiteDialog.showModal();
-                    sessionStorage.removeItem('login_source');
-                    setTimeout(() => inSiteDialog.close(), 2500);
-                }
-            });
+                        sessionStorage.removeItem('login_source');
+                        return;
+                    }
+
+                    // المسار العادي للعميل
+                    if (loginSource === 'gate' && gate) {
+                        document.getElementById("gate-success-name").textContent = greeting;
+                        document.getElementById("gate-login-view").classList.remove("active");
+                        document.getElementById("gate-success-view").classList.add("active");
+                        setTimeout(() => {
+                            gate.classList.add("hidden");
+                            sessionStorage.removeItem('login_source');
+                            sessionStorage.setItem('roba_gate_passed', 'true');
+                        }, 2000);
+                    } else if (loginSource === 'site' && inSiteDialog) {
+                        if (clientDialog?.open) clientDialog.close();
+                        document.getElementById("in-site-success-name").textContent = `${greeting} في رُبى`;
+                        if (!inSiteDialog.open) inSiteDialog.showModal();
+                        sessionStorage.removeItem('login_source');
+                        setTimeout(() => {
+                            if (inSiteDialog.open) inSiteDialog.close();
+                        }, 2000);
+                    }
+                });
         }
+
+        if (event === "SIGNED_OUT") {
+            localStorage.removeItem('roba_logged_in');
+            sessionStorage.removeItem('roba_gate_passed');
+            sessionStorage.removeItem('login_source');
+            const adminBtn = document.getElementById("nav-admin-btn");
+            if (adminBtn) adminBtn.style.display = "none";
+        }
+    });
+}
+
+document.getElementById("admin-choice-admin")?.addEventListener("click", () => {
+    window.location.href = "admin.html";
+});
+document.getElementById("admin-choice-user")?.addEventListener("click", () => {
+    document.getElementById("admin-choice-dialog")?.close();
+});
 
         if (event === "SIGNED_OUT") {
             localStorage.removeItem('roba_logged_in');
