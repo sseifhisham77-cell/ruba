@@ -20,26 +20,52 @@
 </head>
 
 <body>
-        <!-- 1. شاشة اللوجو (Splash) -->
+    <div class="scroll-progress" aria-hidden="true"><span></span></div>
+    
+    <!-- 1. شاشة اللوجو (Splash) -->
     <div id="splash-screen" aria-hidden="true">
         <div class="splash-logo">ر<span>ُبى</span></div>
     </div>
 
-    <!-- 2. شاشة الترحيب (Gate) -->
-    <div id="welcome-gate" class="welcome-gate">
-        <div class="gate-content">
-            <div class="gate-logo">رُبى</div>
-            <h2 class="gate-title">أهلاً بك في عالم رُبى</h2>
-            <p class="gate-desc">سجل دخولك لمتابعة مشروعاتك، أو تصفح الموقع كزائر لاستكشاف فرصك القادمة.</p>
-            <div class="gate-actions">
-                <button id="gate-login-btn" class="button button-gold">تسجيل الدخول / إنشاء حساب</button>
-                <button id="gate-browse-btn" class="button button-outline" style="color: var(--ink); border-color: var(--ink);">تصفح الموقع كزائر</button>
+    <!-- 2. شاشة الترحيب والدخول (Welcome Gate) -->
+    <div id="welcome-gate" class="welcome-gate hidden">
+        <!-- واجهة الترحيب -->
+        <div id="gate-welcome-view" class="gate-view active">
+            <div class="gate-content">
+                <div class="gate-logo">رُبى</div>
+                <h2 class="gate-title">أهلاً بك في عالم رُبى</h2>
+                <p class="gate-desc">سجل دخولك لمتابعة مشروعاتك، أو تصفح الموقع كزائر لاستكشاف فرصك القادمة.</p>
+                <div class="gate-actions">
+                    <button id="gate-show-login-btn" class="button button-gold">تسجيل الدخول / إنشاء حساب</button>
+                    <button id="gate-browse-btn" class="button button-outline" style="color: var(--ink); border-color: var(--ink);">تصفح الموقع كزائر</button>
+                </div>
             </div>
         </div>
-    </div>
-    <div class="scroll-progress" aria-hidden="true"><span></span></div>
-    <div class="page-loader" aria-hidden="true">
-        <span class="loader-mark">رُبى<span>.</span></span>
+
+        <!-- واجهة تسجيل الدخول -->
+        <div id="gate-login-view" class="gate-view">
+            <div class="gate-content gate-login-card">
+                <button id="gate-back-btn" class="gate-back-btn">← رجوع</button>
+                <h2 class="gate-title" style="text-align: center; margin-bottom: 20px;">تسجيل الدخول</h2>
+                <form id="gate-login-form" class="client-login-form">
+                    <label for="gate-email">البريد الإلكتروني</label>
+                    <input id="gate-email" name="email" type="email" dir="ltr" autocomplete="email" placeholder="email@example.com" required>
+                    <label for="gate-password">كلمة المرور</label>
+                    <input id="gate-password" name="password" type="password" autocomplete="current-password" placeholder="٨ أحرف على الأقل" required>
+                    <button class="button button-gold" id="gate-submit-btn" type="submit" style="margin-top: 20px;">دخول <span>←</span></button>
+                    <p id="gate-login-status" aria-live="polite" style="text-align: center; margin-top: 10px; font-size: 0.9rem;"></p>
+                </form>
+            </div>
+        </div>
+
+        <!-- شاشة النجاح الكاملة (تظهر بعد الدخول من الـ Gate) -->
+        <div id="gate-success-view" class="gate-view">
+            <div class="gate-success-content">
+                <div class="success-icon-anim">✓</div>
+                <h2>أهلاً بك مجدداً!</h2>
+                <p>تم تسجيل الدخول بنجاح. جاري تحويلك...</p>
+            </div>
+        </div>
     </div>
 
     <header class="site-header" id="top">
@@ -418,6 +444,15 @@
                 <button class="gallery-nav gallery-next" type="button" aria-label="التالي">›</button>
             </div>
             <div class="gallery-dots" id="gallery-dots"></div>
+        </div>
+    </dialog>
+        <!-- بوكس النجاح (يظهر لو سجل من جوا الموقع) -->
+    <dialog id="in-site-success-dialog" class="in-site-success">
+        <div class="in-site-success-content">
+            <div class="success-icon-anim">✓</div>
+            <h2>أهلاً بك مجدداً</h2>
+            <p>تم تسجيل الدخول بنجاح إلى حسابك.</p>
+            <button id="close-in-site-success" class="button button-gold" style="width: 100%; margin-top: 20px;">الي رُبى  <span>←</span></button>
         </div>
     </dialog>
 </body>
