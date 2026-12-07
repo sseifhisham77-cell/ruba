@@ -83,9 +83,12 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
             const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
             if (error) throw error;
-        } catch (error) {
+
+            } catch (error) {
             sessionStorage.removeItem('login_source');
-            status.textContent = "البريد أو كلمة المرور غير صحيحة";
+            status.textContent = error.message === "Invalid login credentials"
+                ? "البريد أو كلمة المرور غير صحيحة"
+                : (error.message || "حدث خطأ أثناء تسجيل الدخول");
             status.style.color = "red";
             btn.disabled = false; btn.textContent = "دخول";
         }
