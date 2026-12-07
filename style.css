@@ -1733,7 +1733,6 @@ dialog::-webkit-scrollbar,
     box-shadow: var(--shadow-sm);
 }
 
-/* داخل نافذة تسجيل الدخول (خلفية داكنة) — بطاقة بإطار وتوهج ذهبي يناسب الخلفية الغامقة */
 .client-login-form .turnstile-slot {
     background: #fbfaf6;
     border-color: rgb(229 210 163 / 35%);
@@ -1744,7 +1743,6 @@ dialog::-webkit-scrollbar,
    Splash Screen & Welcome Gate
    ========================================= */
 
-/* 1. شاشة اللوجو (Splash) */
 #splash-screen {
     position: fixed;
     inset: 0;
@@ -1767,7 +1765,6 @@ dialog::-webkit-scrollbar,
     display: flex;
     align-items: center;
     gap: 5px;
-    /* الانيميشن الكولابس والسريع */
     animation: splashCollapse 1.8s cubic-bezier(0.8, 0, 0.2, 1) forwards;
 }
 
@@ -1803,7 +1800,6 @@ dialog::-webkit-scrollbar,
     }
 }
 
-/* 2. شاشة الترحيب (Gate) */
 .welcome-gate {
     position: fixed;
     inset: 0;
@@ -1884,7 +1880,6 @@ dialog::-webkit-scrollbar,
     font-size: 1rem;
 }
 
-/* واجهة الدخول */
 .gate-login-card {
     text-align: right;
     position: relative;
@@ -1930,7 +1925,6 @@ dialog::-webkit-scrollbar,
     border-color: var(--gold);
 }
 
-/* 3. شاشة النجاح الكاملة (Gate Success) */
 #gate-success-view {
     text-align: center;
     color: #fff;
@@ -1975,7 +1969,6 @@ dialog::-webkit-scrollbar,
     }
 }
 
-/* 4. بوكس النجاح (يظهر لو سجل من جوا) */
 .in-site-success {
     border: none;
     border-radius: 20px;

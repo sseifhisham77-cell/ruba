@@ -20,10 +20,8 @@
 </head>
 
 <body>
-    <div class="scroll-progress" aria-hidden="true"><span></span></div>
-
     <!-- 1. شاشة اللوجو (Splash) -->
-    <div id="splash-screen" aria-hidden="true">
+    <div id="splash-screen">
         <div class="splash-logo">ر<span>ُبى</span></div>
     </div>
 
@@ -55,8 +53,8 @@
                     <label for="gate-password">كلمة المرور</label>
                     <input id="gate-password" name="password" type="password" autocomplete="current-password"
                         placeholder="٨ أحرف على الأقل" required>
-                    <button class="button button-gold" id="gate-submit-btn" type="submit" style="margin-top: 20px;">دخول
-                        <span>←</span></button>
+                    <button class="button button-gold" id="gate-submit-btn" type="submit"
+                        style="margin-top: 20px; width:100%;">دخول <span>←</span></button>
                     <p id="gate-login-status" aria-live="polite"
                         style="text-align: center; margin-top: 10px; font-size: 0.9rem;"></p>
                 </form>
@@ -72,6 +70,8 @@
             </div>
         </div>
     </div>
+
+    <div class="scroll-progress" aria-hidden="true"><span></span></div>
 
     <header class="site-header" id="top">
         <div class="container nav-wrap">

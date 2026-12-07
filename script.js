@@ -23,7 +23,6 @@ const backendConfig = window.ROBA_CONFIG ?? {};
 const supabaseUrl = (backendConfig.supabaseUrl ?? "").replace(/\/$/, "");
 const publishableKey = backendConfig.publishableKey ?? "";
 
-// 1. إعداد Supabase مع الحفظ في localStorage عشان الجلسة تفضل أسبوع
 const supabaseClient = supabaseUrl && publishableKey && window.supabase?.createClient
     ? window.supabase.createClient(supabaseUrl, publishableKey, {
         auth: {
@@ -35,69 +34,81 @@ const supabaseClient = supabaseUrl && publishableKey && window.supabase?.createC
     })
     : null;
 
-// 2. دالة التحقق من انتهاء الأسبوع
-function checkSessionExpiry() {
-    const loginTime = localStorage.getItem('roba_login_time');
-    if (loginTime) {
-        const oneWeek = 7 * 24 * 60 * 60 * 1000;
-        if (Date.now() - Number(loginTime) > oneWeek) {
-            localStorage.removeItem('roba_logged_in');
-            localStorage.removeItem('roba_login_time');
-            if (supabaseClient) supabaseClient.auth.signOut();
-        }
-    }
-}
-checkSessionExpiry();
-
-// 3. إدارة شاشة اللوجو (Splash) وشاشة الترحيب (Gate)
-document.addEventListener("DOMContentLoaded", () => {
+// 1. إدارة شاشة اللوجو (Splash) وشاشة الترحيب (Gate)
+document.addEventListener("DOMContentLoaded", async () => {
     const splash = document.getElementById("splash-screen");
     const gate = document.getElementById("welcome-gate");
-
-    // إخفاء شاشة اللوجو بعد 1.8 ثانية (وقت الانيميشن)
-    setTimeout(() => {
-        if (splash) splash.classList.add("hidden");
-
-        // إظهار شاشة الترحيب لو المستخدم مش مسجل
-        setTimeout(() => {
-            const isLogged = localStorage.getItem('roba_logged_in') === 'true';
-            const gatePassed = sessionStorage.getItem('roba_gate_passed') === 'true';
-
-            if (!isLogged && !gatePassed && gate) {
-                gate.classList.remove("hidden");
-            }
-        }, 300);
-    }, 1800);
-
-    // أزرار التنقل في شاشة الترحيب
-    const btnShowLogin = document.getElementById("gate-show-login-btn");
-    const btnBrowse = document.getElementById("gate-browse-btn");
-    const btnBack = document.getElementById("gate-back-btn");
     const viewWelcome = document.getElementById("gate-welcome-view");
     const viewLogin = document.getElementById("gate-login-view");
+    const gateForm = document.getElementById("gate-login-form");
 
-    btnShowLogin?.addEventListener("click", () => {
+    // إخفاء شاشة اللوجو بعد 1.8 ثانية (وقت الانيميشن)
+    setTimeout(async () => {
+        if (splash) splash.classList.add("hidden");
+
+        // التأكد من حالة الجلسة قبل إظهار البوابة
+        let isLogged = false;
+        if (supabaseClient) {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (session) {
+                isLogged = true;
+                localStorage.setItem('roba_logged_in', 'true');
+                if (!localStorage.getItem('roba_login_time')) {
+                    localStorage.setItem('roba_login_time', Date.now().toString());
+                }
+            }
+        } else {
+            isLogged = localStorage.getItem('roba_logged_in') === 'true';
+        }
+
+        // فحص انتهاء الأسبوع
+        const loginTime = localStorage.getItem('roba_login_time');
+        if (loginTime) {
+            const oneWeek = 7 * 24 * 60 * 60 * 1000;
+            if (Date.now() - Number(loginTime) > oneWeek) {
+                isLogged = false;
+                localStorage.removeItem('roba_logged_in');
+                localStorage.removeItem('roba_login_time');
+                if (supabaseClient) await supabaseClient.auth.signOut();
+            }
+        }
+
+        const gatePassed = sessionStorage.getItem('roba_gate_passed') === 'true';
+
+        // إظهار البوابة لو مش مسجل ومعداش
+        if (!isLogged && !gatePassed && gate) {
+            gate.classList.remove("hidden");
+        }
+    }, 1800);
+
+    // أزرار البوابة
+    document.getElementById("gate-show-login-btn")?.addEventListener("click", () => {
         viewWelcome.classList.remove("active");
         viewLogin.classList.add("active");
     });
 
-    btnBack?.addEventListener("click", () => {
+    document.getElementById("gate-back-btn")?.addEventListener("click", () => {
         viewLogin.classList.remove("active");
         viewWelcome.classList.add("active");
         document.getElementById("gate-login-status").textContent = "";
     });
 
-    btnBrowse?.addEventListener("click", () => {
+    document.getElementById("gate-browse-btn")?.addEventListener("click", () => {
         gate.classList.add("hidden");
         sessionStorage.setItem('roba_gate_passed', 'true');
     });
 
-    // فورم تسجيل الدخول الخاص بالـ Gate
-    const gateForm = document.getElementById("gate-login-form");
+    // تسجيل الدخول من البوابة
     gateForm?.addEventListener("submit", async (e) => {
         e.preventDefault();
         const btn = document.getElementById("gate-submit-btn");
         const status = document.getElementById("gate-login-status");
+
+        if (!supabaseClient) {
+            status.textContent = "خطأ في الاتصال بقاعدة البيانات.";
+            status.style.color = "red";
+            return;
+        }
 
         btn.disabled = true;
         btn.textContent = "جارٍ الدخول...";
@@ -109,10 +120,7 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
             const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
             if (error) throw error;
-
-            // لو نجح، هنحفظ إنه جاي من البوابة
             sessionStorage.setItem('login_source', 'gate');
-
         } catch (error) {
             status.textContent = error.message === "Invalid login credentials" ? "البريد أو كلمة المرور غير صحيحة." : error.message;
             status.style.color = "#c62828";
@@ -127,7 +135,7 @@ document.getElementById("close-in-site-success")?.addEventListener("click", () =
     document.getElementById("in-site-success-dialog").close();
 });
 
-// 4. التعامل مع تسجيل الدخول (الحدث الرئيسي)
+// 2. التعامل مع حالة تسجيل الدخول (Success Messages)
 if (supabaseClient) {
     supabaseClient.auth.onAuthStateChange((event, session) => {
         window.setTimeout(() => setClientSession(session), 0);
@@ -142,8 +150,8 @@ if (supabaseClient) {
             const gateLoginView = document.getElementById("gate-login-view");
             const inSiteDialog = document.getElementById("in-site-success-dialog");
 
-            // لو سجل من البوابة
             if (loginSource === 'gate' && gate) {
+                // سجل من البوابة
                 gateLoginView.classList.remove("active");
                 gateSuccessView.classList.add("active");
 
@@ -158,9 +166,8 @@ if (supabaseClient) {
                         btn.innerHTML = "دخول <span>←</span>";
                     }
                 }, 3000);
-            }
-            // لو سجل من جوا الموقع
-            else {
+            } else {
+                // سجل من الموقع
                 clientAuthDialog?.close();
                 if (inSiteDialog && !inSiteDialog.open) {
                     inSiteDialog.showModal();
@@ -173,7 +180,6 @@ if (supabaseClient) {
             localStorage.removeItem('roba_login_time');
         }
     });
-
     supabaseClient.auth.getSession().then(({ data }) => setClientSession(data.session));
 } else {
     loadClientDashboard(null);
