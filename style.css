@@ -1261,7 +1261,7 @@ em {
     display: grid;
     gap: 12px;
     margin-top: 16px;
-    color: #000000;
+    color: #000000 !important;
 }
 
 .client-login-form input {

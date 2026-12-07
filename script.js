@@ -99,31 +99,55 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     // تسجيل الدخول من البوابة
+        // تسجيل الدخول من البوابة
     gateForm?.addEventListener("submit", async (e) => {
         e.preventDefault();
         const btn = document.getElementById("gate-submit-btn");
         const status = document.getElementById("gate-login-status");
-
+        
         if (!supabaseClient) {
             status.textContent = "خطأ في الاتصال بقاعدة البيانات.";
             status.style.color = "red";
             return;
         }
 
+        // 1. نجيب الـ Token بتاع الـ Turnstile
+        const captchaToken = document.querySelector('#gate-login-form [data-turnstile]')?.dataset.token;
+        if (!captchaToken) {
+            status.textContent = "أكمل خطوة التحقق الأمني (مربع Cloudflare) أولاً.";
+            status.style.color = "#c62828";
+            return;
+        }
+
         btn.disabled = true;
         btn.textContent = "جارٍ الدخول...";
         status.textContent = "";
-
+        
         const email = document.getElementById("gate-email").value;
         const password = document.getElementById("gate-password").value;
-
+        
         try {
-            const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            // 2. بنبعت الـ captchaToken جوا الـ options
+            const { error } = await supabaseClient.auth.signInWithPassword({ 
+                email, 
+                password,
+                options: { captchaToken } 
+            });
+            
             if (error) throw error;
             sessionStorage.setItem('login_source', 'gate');
+            
         } catch (error) {
             status.textContent = error.message === "Invalid login credentials" ? "البريد أو كلمة المرور غير صحيحة." : error.message;
             status.style.color = "#c62828";
+            
+            // لو حصل خطأ، نظف المربع عشان يجرب تاني
+            const slot = document.querySelector('#gate-login-form [data-turnstile]');
+            if (slot && slot.dataset.widgetId && window.turnstile) {
+                window.turnstile.reset(slot.dataset.widgetId);
+                delete slot.dataset.token;
+            }
+            
             btn.disabled = false;
             btn.innerHTML = "دخول <span>←</span>";
         }
