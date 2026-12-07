@@ -1234,7 +1234,7 @@ em {
 
 .client-dialog-inner {
     padding: 28px;
-    background: linear-gradient(120deg, #616d67,#275333);
+    background: linear-gradient(120deg, #616d67, #275333);
 }
 
 .client-dialog-head {
@@ -1739,4 +1739,135 @@ dialog::-webkit-scrollbar,
     background: #fbfaf6;
     border-color: rgb(229 210 163 / 35%);
     box-shadow: 0 10px 26px rgb(194 159 89 / 18%);
+}
+
+/* =========================================
+   Splash Screen & Welcome Gate
+   ========================================= */
+
+/* شاشة اللوجو (Splash) */
+#splash-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--forest-grad);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.8s ease, visibility 0.8s ease;
+}
+
+#splash-screen.hidden {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.splash-logo {
+    font-family: "Cairo", sans-serif;
+    font-size: 5rem;
+    font-weight: 800;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    animation: splashPulse 2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.splash-logo span {
+    background: var(--gold-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+@keyframes splashPulse {
+    0% {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.05);
+    }
+
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* شاشة الترحيب (Gate) */
+.welcome-gate {
+    position: fixed;
+    inset: 0;
+    background: var(--paper);
+    z-index: 9000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 1;
+    transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+
+.welcome-gate.hidden {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.gate-content {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-block);
+    padding: clamp(30px, 5vw, 50px);
+    max-width: 550px;
+    width: 100%;
+    text-align: center;
+    box-shadow: var(--shadow-lg);
+    border-top: 5px solid var(--gold);
+    animation: gateSlideUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes gateSlideUp {
+    0% {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.gate-logo {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: var(--ink);
+    margin-bottom: 10px;
+}
+
+.gate-title {
+    font-size: 1.8rem;
+    margin-bottom: 12px;
+    color: var(--ink);
+}
+
+.gate-desc {
+    color: var(--muted);
+    margin-bottom: 30px;
+    font-size: 1.05rem;
+}
+
+.gate-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.gate-actions .button {
+    width: 100%;
+    min-height: 54px;
+    font-size: 1rem;
 }

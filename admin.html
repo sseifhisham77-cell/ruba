@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>لوحة التحكم | رُبى</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="account.css">
+    <link rel="stylesheet" href="admin.css">
+    <script src="supabase-config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body>
+    <header class="acc-header">
+        <div class="acc-wrap acc-header-inner">
+            <a class="acc-logo" href="index.html"><span class="acc-logo-mark">ر</span><span>رُبى - الإدارة</span></a>
+            <nav aria-label="روابط الإدارة">
+                <a href="account.html">العودة لحسابي</a>
+                <a href="index.html">الموقع الرئيسي</a>
+                <button id="logoutBtn" type="button">تسجيل الخروج</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="acc-wrap" style="padding-block: 40px;">
+        <div class="admin-tabs">
+            <button class="admin-tab active" data-target="clients-section">العملاء</button>
+            <button class="admin-tab" data-target="projects-section">المشروعات</button>
+        </div>
+
+        <!-- قسم العملاء -->
+        <section id="clients-section" class="admin-section active">
+            <div class="acc-section-head">
+                <h2>بيانات العملاء</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="admin-table" id="clients-table">
+                    <thead>
+                        <tr>
+                            <th>الاسم</th>
+                            <th>البريد الإلكتروني</th>
+                            <th>رقم الهاتف</th>
+                            <th>تاريخ الانضمام</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="4">جارٍ التحميل...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- قسم المشروعات -->
+        <section id="projects-section" class="admin-section">
+            <div class="acc-section-head">
+                <h2>إدارة المشروعات</h2>
+            </div>
+            <div id="admin-projects-list" class="admin-projects-grid">
+                <!-- سيتم تحميل المشاريع هنا -->
+            </div>
+        </section>
+    </main>
+
+    <!-- نافذة تعديل المشروع -->
+    <dialog id="edit-project-dialog" class="edit-dialog">
+        <form id="edit-project-form" class="edit-form">
+            <div class="edit-head">
+                <h3>تعديل المشروع</h3>
+                <button type="button" class="close-dialog">×</button>
+            </div>
+            <input type="hidden" name="id">
+            <div class="edit-grid">
+                <label>اسم المشروع <input type="text" name="name" required></label>
+                <label>المدينة <input type="text" name="city"></label>
+                <label>الفئة <input type="text" name="category"></label>
+                <label>الحالة <input type="text" name="status"></label>
+                <label class="full-width">الوصف <textarea name="summary" rows="3"></textarea></label>
+                <label>رابط الصورة <input type="url" name="cover_image_url" dir="ltr"></label>
+                <label>السعر يبدأ من <input type="number" name="price_from"></label>
+                <label>المقدم <input type="text" name="down_payment"></label>
+                <label>سنوات التقسيط <input type="number" name="installment_years"></label>
+                <label>نوع الوحدات <input type="text" name="units"></label>
+                <label>المساحات <input type="text" name="area"></label>
+                <label>العائد المتوقع <input type="text" name="expected_return"></label>
+                <label>أقل مبلغ استثمار <input type="number" name="min_investment"></label>
+                <label>ترتيب العرض <input type="number" name="display_order"></label>
+                <label class="checkbox-label">
+                    <input type="checkbox" name="is_published"> نشر المشروع في الموقع
+                </label>
+            </div>
+            <div class="edit-actions">
+                <button type="submit" class="acc-btn acc-btn-gold">حفظ التعديلات</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="admin.js"></script>
+</body>
+
+</html> 

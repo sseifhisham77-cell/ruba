@@ -20,6 +20,23 @@
 </head>
 
 <body>
+        <!-- 1. شاشة اللوجو (Splash) -->
+    <div id="splash-screen" aria-hidden="true">
+        <div class="splash-logo">ر<span>ُبى</span></div>
+    </div>
+
+    <!-- 2. شاشة الترحيب (Gate) -->
+    <div id="welcome-gate" class="welcome-gate">
+        <div class="gate-content">
+            <div class="gate-logo">رُبى</div>
+            <h2 class="gate-title">أهلاً بك في عالم رُبى</h2>
+            <p class="gate-desc">سجل دخولك لمتابعة مشروعاتك، أو تصفح الموقع كزائر لاستكشاف فرصك القادمة.</p>
+            <div class="gate-actions">
+                <button id="gate-login-btn" class="button button-gold">تسجيل الدخول / إنشاء حساب</button>
+                <button id="gate-browse-btn" class="button button-outline" style="color: var(--ink); border-color: var(--ink);">تصفح الموقع كزائر</button>
+            </div>
+        </div>
+    </div>
     <div class="scroll-progress" aria-hidden="true"><span></span></div>
     <div class="page-loader" aria-hidden="true">
         <span class="loader-mark">رُبى<span>.</span></span>

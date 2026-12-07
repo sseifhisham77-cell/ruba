@@ -25,7 +25,7 @@ const publishableKey = backendConfig.publishableKey ?? "";
 const supabaseClient = supabaseUrl && publishableKey && window.supabase?.createClient
     ? window.supabase.createClient(supabaseUrl, publishableKey, {
         auth: {
-            storage: window.sessionStorage, // استخدام sessionStorage بدلاً من localStorage
+            storage: window.localStorage, // استخدام sessionStorage بدلاً من localStorage
             persistSession: true,
             autoRefreshToken: true,
             detectSessionInUrl: true
@@ -36,6 +36,65 @@ const supabaseClient = supabaseUrl && publishableKey && window.supabase?.createC
 function openEmailDraft(subject, body) {
     window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
+// ==========================================
+// كود شاشة اللوجو (Splash) وشاشة الترحيب (Gate)
+// ==========================================
+document.addEventListener("DOMContentLoaded", () => {
+    const splash = document.getElementById("splash-screen");
+    const gate = document.getElementById("welcome-gate");
+
+    // 1. إخفاء شاشة اللوجو بعد 2.5 ثانية
+    setTimeout(() => {
+        if (splash) splash.classList.add("hidden");
+
+        // 2. إظهار شاشة الترحيب (لو مفيش جلسة محفوظة)
+        setTimeout(() => {
+            // نتأكد إن العميل مش مسجل دخول بالفعل
+            const isLogged = localStorage.getItem('roba_logged_in') === 'true';
+            const gatePassed = sessionStorage.getItem('roba_gate_passed') === 'true';
+
+            if (!isLogged && !gatePassed && gate) {
+                gate.classList.remove("hidden");
+            }
+        }, 800);
+    }, 2500);
+
+    // 3. أزرار شاشة الترحيب
+    document.getElementById("gate-login-btn")?.addEventListener("click", () => {
+        gate?.classList.add("hidden");
+        sessionStorage.setItem('roba_gate_passed', 'true');
+        // فتح بوكس تسجيل الدخول
+        if (typeof openAuthDialog === 'function') {
+            openAuthDialog();
+        } else {
+            document.querySelector("#nav-client-account")?.click();
+        }
+    });
+
+    document.getElementById("gate-browse-btn")?.addEventListener("click", () => {
+        gate?.classList.add("hidden");
+        sessionStorage.setItem('roba_gate_passed', 'true');
+    });
+});
+
+// ==========================================
+// كود التحقق من انتهاء الأسبوع (Session Expiry)
+// ==========================================
+function checkSessionExpiry() {
+    const loginTime = localStorage.getItem('roba_login_time');
+    if (loginTime) {
+        const oneWeek = 7 * 24 * 60 * 60 * 1000; // أسبوع بالملي ثانية
+        if (Date.now() - Number(loginTime) > oneWeek) {
+            // لو عدى أسبوع، نسجل خروج
+            localStorage.removeItem('roba_logged_in');
+            localStorage.removeItem('roba_login_time');
+            if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+                supabaseClient.auth.signOut();
+            }
+        }
+    }
+}
+checkSessionExpiry();
 
 function createRequestId() {
     if (crypto.randomUUID) return crypto.randomUUID();
@@ -593,6 +652,33 @@ async function loadClientDashboard(user) {
 }
 
 function setClientSession(session) {
+    async function checkAdminAndShowModal(session) {
+        if (!session?.user) return;
+        const { data } = await supabaseClient.from('staff_allowlist').select('role').eq('email', session.user.email).single();
+
+        if (data?.role === 'admin' && !sessionStorage.getItem('admin_choice_made')) {
+            // إنشاء الشاشة وعرضها
+            const overlay = document.createElement('div');
+            overlay.style.cssText = "position:fixed;inset:0;background:var(--forest-grad);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px;";
+            overlay.innerHTML = `
+            <h1 style="font-size:2.5rem;margin-bottom:10px;">أهلاً بك يا مدير النظام</h1>
+            <p style="color:var(--gold-light);margin-bottom:40px;font-size:1.2rem;">أين تريد الذهاب؟</p>
+            <div style="display:flex;gap:20px;flex-wrap:wrap;justify-content:center;">
+                <a href="admin.html" style="background:var(--gold-grad);color:var(--ink);padding:15px 30px;border-radius:12px;font-weight:800;font-size:1.1rem;text-decoration:none;">لوحة التحكم الإدارية</a>
+                <button id="go-to-account" style="background:transparent;border:1px solid var(--gold-light);color:#fff;padding:15px 30px;border-radius:12px;font-weight:800;font-size:1.1rem;cursor:pointer;">حسابي الشخصي</button>
+            </div>
+        `;
+            document.body.appendChild(overlay);
+
+            document.getElementById('go-to-account').addEventListener('click', () => {
+                sessionStorage.setItem('admin_choice_made', 'true');
+                overlay.remove();
+                window.location.href = "account.html";
+            });
+
+            // لو اختار لوحة التحكم، مفيش داعي نخزن حاجة عشان يخش علطول
+        }
+    }
     const signOutButton = document.querySelector("#client-sign-out");
     const status = document.querySelector("#client-account-status");
     const user = session?.user ?? null;
@@ -613,6 +699,16 @@ if (supabaseClient) {
     supabaseClient.auth.onAuthStateChange((event, session) => {
         window.setTimeout(() => setClientSession(session), 0);
         if (event === "SIGNED_IN" && session?.user) {
+            if (event === "SIGNED_IN" && session?.user) {
+                clientAuthDialog?.close();
+                localStorage.setItem('roba_logged_in', 'true');
+                localStorage.setItem('roba_login_time', Date.now().toString()); // <--- إضافة
+                // ... (كود التوست)
+            }
+            if (event === "SIGNED_OUT") {
+                localStorage.removeItem('roba_logged_in');
+                localStorage.removeItem('roba_login_time');
+            }
             clientAuthDialog?.close();
             if (authSuccessToast) {
                 authSuccessToast.hidden = false;
