@@ -68,12 +68,20 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // تسجيل الدخول من البوابة
-    document.getElementById("gate-login-form")?.addEventListener("submit", async (e) => {
+        document.getElementById("gate-login-form")?.addEventListener("submit", async (e) => {
         e.preventDefault();
+        const formEl = e.target;
         const btn = document.getElementById("gate-submit-btn");
         const status = document.getElementById("gate-login-status");
         const email = document.getElementById("gate-email").value;
         const password = document.getElementById("gate-password").value;
+        const captchaToken = captchaFor(formEl);
+
+        if (!captchaToken) {
+            status.textContent = "أكمل خطوة التحقق الأمني أولاً.";
+            status.style.color = "red";
+            return;
+        }
 
         btn.disabled = true; btn.textContent = "جارٍ الدخول..."; status.textContent = "";
 
@@ -81,19 +89,19 @@ document.addEventListener("DOMContentLoaded", () => {
         sessionStorage.setItem('login_source', 'gate');
 
         try {
-            const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            const { error } = await supabaseClient.auth.signInWithPassword({ email, password, options: { captchaToken } });
             if (error) throw error;
-
-            } catch (error) {
+        } catch (error) {
             sessionStorage.removeItem('login_source');
             status.textContent = error.message === "Invalid login credentials"
                 ? "البريد أو كلمة المرور غير صحيحة"
                 : (error.message || "حدث خطأ أثناء تسجيل الدخول");
             status.style.color = "red";
             btn.disabled = false; btn.textContent = "دخول";
+        } finally {
+            resetCaptcha(formEl);
         }
     });
-});
 
 // =========================================
 // 2. مراقبة تسجيل الدخول (Success Messages & Admin)
