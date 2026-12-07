@@ -2002,3 +2002,51 @@ dialog::-webkit-scrollbar,
     margin-top: 10px;
     font-size: 1.1rem;
 }
+/* شكل كلاسيكي لرسالة الترحيب + نافذة اختيار الأدمن */
+.in-site-success-content {
+    border: 1px solid var(--gold);
+    outline: 1px solid rgb(194 159 89 / 35%);
+    outline-offset: 8px;
+    position: relative;
+}
+.in-site-success-content::before,
+.in-site-success-content::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 70px;
+    height: 2px;
+    background: var(--gold-grad);
+}
+.in-site-success-content::before { top: 26px; }
+.in-site-success-content::after { bottom: 26px; }
+.in-site-success-content h2 {
+    font-weight: 800;
+    letter-spacing: .3px;
+}
+.in-site-success-content p {
+    font-style: italic;
+}
+.admin-choice-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 24px;
+    flex-wrap: wrap;
+}
+
+/* خلفية شفافة توحي بأفق المباني */
+body {
+    position: relative;
+}
+body::before {
+    content: "";
+    position: fixed;
+    inset: auto 0 0 0;
+    height: 220px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='none'%3E%3Cg fill='%230f1d19' fill-opacity='.05'%3E%3Crect x='20' y='90' width='50' height='110'/%3E%3Crect x='80' y='50' width='60' height='150'/%3E%3Crect x='150' y='110' width='45' height='90'/%3E%3Crect x='205' y='30' width='70' height='170'/%3E%3Crect x='285' y='80' width='50' height='120'/%3E%3Crect x='345' y='120' width='40' height='80'/%3E%3C/g%3E%3C/svg%3E") repeat-x bottom;
+    background-size: 400px 200px;
+    pointer-events: none;
+    z-index: 0;
+}

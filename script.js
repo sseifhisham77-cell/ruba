@@ -127,34 +127,43 @@ if (supabaseClient) {
 
             const userName = session.user.user_metadata?.full_name || session.user.email.split('@')[0] || 'عميلنا العزيز';
             const greeting = `أهلاً بك يا ${userName}`;
-
             const loginSource = sessionStorage.getItem('login_source');
             const gate = document.getElementById("welcome-gate");
             const inSiteDialog = document.getElementById("in-site-success-dialog");
+            const adminChoiceDialog = document.getElementById("admin-choice-dialog");
+            const adminBtn = document.getElementById("nav-admin-btn");
 
-            // إظهار رسالة النجاح (البوابة أو الداخلي)
-            if (loginSource === 'gate' && gate) {
-                document.getElementById("gate-success-name").textContent = greeting;
-                document.getElementById("gate-login-view").classList.remove("active");
-                document.getElementById("gate-success-view").classList.add("active");
-
-                setTimeout(() => {
-                    gate.classList.add("hidden");
-                    sessionStorage.removeItem('login_source');
-                    sessionStorage.setItem('roba_gate_passed', 'true');
-                }, 2500); // 2.5 ثانية للرسالة الكبيرة
-            } else if (inSiteDialog) {
-                document.getElementById("client-auth-dialog")?.close();
-                document.getElementById("in-site-success-name").textContent = greeting;
-                inSiteDialog.showModal();
-                setTimeout(() => inSiteDialog.close(), 2000);
-            }
-
-            // التحقق من صلاحية الأدمن وإظهار الزرار
             supabaseClient.from('client_profiles').select('role').eq('id', session.user.id).single().then(({ data }) => {
-                const adminBtn = document.getElementById("nav-admin-btn");
-                if (data && data.role === 'admin' && adminBtn) {
-                    adminBtn.style.display = "inline-block";
+                const isAdmin = data && data.role === 'admin';
+                if (isAdmin && adminBtn) adminBtn.style.display = "inline-block";
+
+                // لو أدمن ودي أول مرة يسجل فيها دخول فعليًا، اعرض نافذة الاختيار بدل الرسالة العادية
+                if (isAdmin && loginSource && adminChoiceDialog) {
+                    if (loginSource === 'gate' && gate) gate.classList.add("hidden");
+                    document.getElementById("client-auth-dialog")?.close();
+                    document.getElementById("admin-choice-name").textContent = userName;
+                    adminChoiceDialog.showModal();
+                    sessionStorage.setItem('roba_gate_passed', 'true');
+                    sessionStorage.removeItem('login_source');
+                    return;
+                }
+
+                // المسار العادي للعميل
+                if (loginSource === 'gate' && gate) {
+                    document.getElementById("gate-success-name").textContent = greeting;
+                    document.getElementById("gate-login-view").classList.remove("active");
+                    document.getElementById("gate-success-view").classList.add("active");
+                    setTimeout(() => {
+                        gate.classList.add("hidden");
+                        sessionStorage.removeItem('login_source');
+                        sessionStorage.setItem('roba_gate_passed', 'true');
+                    }, 2500);
+                } else if (loginSource === 'site' && inSiteDialog) {
+                    document.getElementById("client-auth-dialog")?.close();
+                    document.getElementById("in-site-success-name").textContent = `${greeting} في رُبى`;
+                    inSiteDialog.showModal();
+                    sessionStorage.removeItem('login_source');
+                    setTimeout(() => inSiteDialog.close(), 2500);
                 }
             });
         }
@@ -166,6 +175,13 @@ if (supabaseClient) {
         }
     });
 }
+
+document.getElementById("admin-choice-admin")?.addEventListener("click", () => {
+    window.location.href = "admin.html";
+});
+document.getElementById("admin-choice-user")?.addEventListener("click", () => {
+    document.getElementById("admin-choice-dialog")?.close();
+});
 
 // =========================================
 // باقي الكود الأصلي بتاعك (المشروعات، الفورم، إلخ)
@@ -514,7 +530,7 @@ clientLoginForm?.addEventListener("submit", async (event) => {
             if (status) { status.textContent = "تم إنشاء الحساب بنجاح! يمكنك تسجيل الدخول الآن."; status.style.color = "#138a4a"; }
             setClientAuthMode("login");
         } else {
-            sessionStorage.removeItem('login_source'); // سجل من الموقع
+            sessionStorage.setItem('login_source', 'site'); // سجل من الموقع
             const { error } = await supabaseClient.auth.signInWithPassword({ email, password, options: { captchaToken } });
             if (error) throw error;
             if (status) { status.textContent = "تم تسجيل الدخول بنجاح!"; status.style.color = "#138a4a"; }
