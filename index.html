@@ -21,7 +21,7 @@
 
 <body>
     <div class="scroll-progress" aria-hidden="true"><span></span></div>
-    
+
     <!-- 1. شاشة اللوجو (Splash) -->
     <div id="splash-screen" aria-hidden="true">
         <div class="splash-logo">ر<span>ُبى</span></div>
@@ -37,7 +37,8 @@
                 <p class="gate-desc">سجل دخولك لمتابعة مشروعاتك، أو تصفح الموقع كزائر لاستكشاف فرصك القادمة.</p>
                 <div class="gate-actions">
                     <button id="gate-show-login-btn" class="button button-gold">تسجيل الدخول / إنشاء حساب</button>
-                    <button id="gate-browse-btn" class="button button-outline" style="color: var(--ink); border-color: var(--ink);">تصفح الموقع كزائر</button>
+                    <button id="gate-browse-btn" class="button button-outline"
+                        style="color: var(--ink); border-color: var(--ink);">تصفح الموقع كزائر</button>
                 </div>
             </div>
         </div>
@@ -49,16 +50,20 @@
                 <h2 class="gate-title" style="text-align: center; margin-bottom: 20px;">تسجيل الدخول</h2>
                 <form id="gate-login-form" class="client-login-form">
                     <label for="gate-email">البريد الإلكتروني</label>
-                    <input id="gate-email" name="email" type="email" dir="ltr" autocomplete="email" placeholder="email@example.com" required>
+                    <input id="gate-email" name="email" type="email" dir="ltr" autocomplete="email"
+                        placeholder="email@example.com" required>
                     <label for="gate-password">كلمة المرور</label>
-                    <input id="gate-password" name="password" type="password" autocomplete="current-password" placeholder="٨ أحرف على الأقل" required>
-                    <button class="button button-gold" id="gate-submit-btn" type="submit" style="margin-top: 20px;">دخول <span>←</span></button>
-                    <p id="gate-login-status" aria-live="polite" style="text-align: center; margin-top: 10px; font-size: 0.9rem;"></p>
+                    <input id="gate-password" name="password" type="password" autocomplete="current-password"
+                        placeholder="٨ أحرف على الأقل" required>
+                    <button class="button button-gold" id="gate-submit-btn" type="submit" style="margin-top: 20px;">دخول
+                        <span>←</span></button>
+                    <p id="gate-login-status" aria-live="polite"
+                        style="text-align: center; margin-top: 10px; font-size: 0.9rem;"></p>
                 </form>
             </div>
         </div>
 
-        <!-- شاشة النجاح الكاملة (تظهر بعد الدخول من الـ Gate) -->
+        <!-- شاشة النجاح الكاملة -->
         <div id="gate-success-view" class="gate-view">
             <div class="gate-success-content">
                 <div class="success-icon-anim">✓</div>
@@ -259,7 +264,8 @@
             <div class="container experience-content">
                 <div class="experience-block experience-copy reveal">
                     <div class="section-label" style="background:rgb(255 255 255 / 12%); color:var(--gold-light)">
-                        <span>رؤيتنا</span></div>
+                        <span>رؤيتنا</span>
+                    </div>
                     <p class="eyebrow" style="margin-top:16px">الجودة في كل تفصيلة</p>
                     <h2>نصمم اليوم،<br /><em>لأجيال الغد.</em></h2>
                     <p>من أول خط على الورق إلى لحظة استلام المفتاح، نعمل بعناية لنمنحك تجربة سكنية استثنائية وقيمة تزداد
@@ -356,8 +362,7 @@
                     <label for="client-register-name">الاسم الكامل</label>
                     <input id="client-register-name" name="full_name" type="text" autocomplete="name" minlength="2"
                         maxlength="120" placeholder="اسمك الكامل">
-                    <br>
-                    <br>
+                    <br><br>
                     <label for="client-number">رقم الهاتف</label>
                     <input id="client-number" name="phone" type="tel" autocomplete="tel" placeholder="+20">
                 </div>
@@ -446,13 +451,15 @@
             <div class="gallery-dots" id="gallery-dots"></div>
         </div>
     </dialog>
-        <!-- بوكس النجاح (يظهر لو سجل من جوا الموقع) -->
+
+    <!-- بوكس النجاح (يظهر لو سجل من جوا الموقع) -->
     <dialog id="in-site-success-dialog" class="in-site-success">
         <div class="in-site-success-content">
             <div class="success-icon-anim">✓</div>
             <h2>أهلاً بك مجدداً</h2>
             <p>تم تسجيل الدخول بنجاح إلى حسابك.</p>
-            <button id="close-in-site-success" class="button button-gold" style="width: 100%; margin-top: 20px;">الي رُبى  <span>←</span></button>
+            <button id="close-in-site-success" class="button button-gold" style="width: 100%; margin-top: 20px;">ابدأ
+                التصفح <span>←</span></button>
         </div>
     </dialog>
 </body>

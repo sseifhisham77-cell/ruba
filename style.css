@@ -1238,7 +1238,6 @@ em {
 }
 
 .client-dialog-head {
-
     display: flex;
     justify-content: space-between;
     align-items: start;
@@ -1745,136 +1744,6 @@ dialog::-webkit-scrollbar,
    Splash Screen & Welcome Gate
    ========================================= */
 
-/* شاشة اللوجو (Splash) */
-#splash-screen {
-    position: fixed;
-    inset: 0;
-    background: var(--forest-grad);
-    z-index: 10000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: opacity 0.8s ease, visibility 0.8s ease;
-}
-
-#splash-screen.hidden {
-    opacity: 0;
-    visibility: hidden;
-}
-
-.splash-logo {
-    font-family: "Cairo", sans-serif;
-    font-size: 5rem;
-    font-weight: 800;
-    color: #fff;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    animation: splashPulse 2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-.splash-logo span {
-    background: var(--gold-grad);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-}
-
-@keyframes splashPulse {
-    0% {
-        opacity: 0;
-        transform: scale(0.8);
-    }
-
-    50% {
-        opacity: 1;
-        transform: scale(1.05);
-    }
-
-    100% {
-        opacity: 1;
-        transform: scale(1);
-    }
-}
-
-/* شاشة الترحيب (Gate) */
-.welcome-gate {
-    position: fixed;
-    inset: 0;
-    background: var(--paper);
-    z-index: 9000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    opacity: 1;
-    transition: opacity 0.6s ease, visibility 0.6s ease;
-}
-
-.welcome-gate.hidden {
-    opacity: 0;
-    visibility: hidden;
-}
-
-.gate-content {
-    background: var(--white);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-block);
-    padding: clamp(30px, 5vw, 50px);
-    max-width: 550px;
-    width: 100%;
-    text-align: center;
-    box-shadow: var(--shadow-lg);
-    border-top: 5px solid var(--gold);
-    animation: gateSlideUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-}
-
-@keyframes gateSlideUp {
-    0% {
-        opacity: 0;
-        transform: translateY(30px);
-    }
-
-    100% {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.gate-logo {
-    font-size: 2.5rem;
-    font-weight: 800;
-    color: var(--ink);
-    margin-bottom: 10px;
-}
-
-.gate-title {
-    font-size: 1.8rem;
-    margin-bottom: 12px;
-    color: var(--ink);
-}
-
-.gate-desc {
-    color: var(--muted);
-    margin-bottom: 30px;
-    font-size: 1.05rem;
-}
-
-.gate-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-}
-
-.gate-actions .button {
-    width: 100%;
-    min-height: 54px;
-    font-size: 1rem;
-}
-/* =========================================
-   Splash Screen & Welcome Gate
-   ========================================= */
-
 /* 1. شاشة اللوجو (Splash) */
 #splash-screen {
     position: fixed;
@@ -1898,7 +1767,7 @@ dialog::-webkit-scrollbar,
     display: flex;
     align-items: center;
     gap: 5px;
-    /* الانيميشن الجديد الكولابس والسريع */
+    /* الانيميشن الكولابس والسريع */
     animation: splashCollapse 1.8s cubic-bezier(0.8, 0, 0.2, 1) forwards;
 }
 
@@ -1910,10 +1779,28 @@ dialog::-webkit-scrollbar,
 }
 
 @keyframes splashCollapse {
-    0% { opacity: 0; transform: scale(1.5) translateY(30px); filter: blur(10px); }
-    40% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
-    70% { opacity: 1; transform: scale(1.05); }
-    100% { opacity: 0; transform: scale(0); filter: blur(5px); }
+    0% {
+        opacity: 0;
+        transform: scale(1.5) translateY(30px);
+        filter: blur(10px);
+    }
+
+    40% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+        filter: blur(0);
+    }
+
+    70% {
+        opacity: 1;
+        transform: scale(1.05);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(0);
+        filter: blur(5px);
+    }
 }
 
 /* 2. شاشة الترحيب (Gate) */
@@ -1945,8 +1832,15 @@ dialog::-webkit-scrollbar,
 }
 
 @keyframes gateFadeIn {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .gate-content {
@@ -2070,8 +1964,15 @@ dialog::-webkit-scrollbar,
 }
 
 @keyframes popIn {
-    0% { transform: scale(0); opacity: 0; }
-    100% { transform: scale(1); opacity: 1; }
+    0% {
+        transform: scale(0);
+        opacity: 0;
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
 }
 
 /* 4. بوكس النجاح (يظهر لو سجل من جوا) */
