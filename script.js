@@ -122,6 +122,12 @@ document.getElementById("gate-register-link")?.addEventListener("click", (e) => 
 // =========================================
 if (supabaseClient) {
     supabaseClient.auth.onAuthStateChange((event, session) => {
+        // مزامنة واجهة الحساب مع حالة Supabase الفعلية، بما فيها أول تحميل للصفحة.
+        // نؤجل تحميل بيانات لوحة العميل حتى تنتهي دورة إشعار المصادقة.
+        if (["INITIAL_SESSION", "SIGNED_IN", "SIGNED_OUT", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event)) {
+            setTimeout(() => setClientSession(session), 0);
+        }
+
         if (event === "SIGNED_IN" && session?.user) {
             localStorage.setItem('roba_logged_in', 'true');
 
@@ -508,6 +514,21 @@ navClientAccount?.addEventListener("click", async () => {
     const { data } = supabaseClient ? await supabaseClient.auth.getSession() : { data: { session: null } };
     if (data?.session?.user) { window.location.href = "account.html"; return; }
     openAuthDialog();
+});
+
+document.querySelector("#client-sign-out")?.addEventListener("click", async () => {
+    if (!supabaseClient) return;
+    const button = document.querySelector("#client-sign-out");
+    if (button) button.disabled = true;
+    try {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) throw error;
+    } catch (error) {
+        const status = document.querySelector("#client-account-status");
+        if (status) status.textContent = error.message || "تعذر تسجيل الخروج. حاول مرة أخرى.";
+    } finally {
+        if (button) button.disabled = false;
+    }
 });
 
 clientAuthModeToggle?.addEventListener("click", () => setClientAuthMode(clientAuthMode === "login" ? "register" : "login"));

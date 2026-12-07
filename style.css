@@ -2036,17 +2036,24 @@ dialog::-webkit-scrollbar,
     flex-wrap: wrap;
 }
 
-/* خلفية شفافة توحي بأفق المباني */
+/* خلفية معمارية هادئة: خطوط مبانٍ حديثة كعلامة مائية أسفل الصفحة */
 body {
     position: relative;
 }
 body::before {
     content: "";
     position: fixed;
-    inset: auto 0 0 0;
-    height: 220px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='none'%3E%3Cg fill='%230f1d19' fill-opacity='.05'%3E%3Crect x='20' y='90' width='50' height='110'/%3E%3Crect x='80' y='50' width='60' height='150'/%3E%3Crect x='150' y='110' width='45' height='90'/%3E%3Crect x='205' y='30' width='70' height='170'/%3E%3Crect x='285' y='80' width='50' height='120'/%3E%3Crect x='345' y='120' width='40' height='80'/%3E%3C/g%3E%3C/svg%3E") repeat-x bottom;
-    background-size: 400px 200px;
+    inset: auto 0 0;
+    height: min(34vw, 360px);
+    min-height: 190px;
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201600%20420%22%20fill%3D%22none%22%3E%0A%3Cg%20stroke%3D%22%23b18e50%22%20stroke-width%3D%222%22%3E%0A%20%20%3Cpath%20d%3D%22M0%20390H1600%22%20opacity%3D%22.38%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M80%20390V250l78-38%2078%2038v140M96%20250v-38h124v38M112%20390V272h92v118%22%20opacity%3D%22.24%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M300%20390V180h160v210M320%20180V145h120v35M340%20145V112h80v33M360%20112V80h40v32%22%20opacity%3D%22.25%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M480%20390V230h110v160M498%20230v-28h74v28M520%20202v-26h30v26%22%20opacity%3D%22.22%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M690%20390V130h190v260M710%20130V98h150v32M735%2098V72h100v26M760%2072V42h50v30%22%20opacity%3D%22.3%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M930%20390V220l92-48%2092%2048v170M950%20220v-34h144v34M975%20390V244h94v146%22%20opacity%3D%22.24%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M1180%20390V165h150v225M1200%20165v-32h110v32M1225%20133v-28h60v28%22%20opacity%3D%22.25%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M1380%20390V250l70-35%2070%2035v140M1398%20250v-28h104v28%22%20opacity%3D%22.22%22%2F%3E%0A%3C%2Fg%3E%0A%3Cg%20stroke%3D%22%230f3027%22%20stroke-width%3D%221.5%22%20opacity%3D%22.12%22%3E%0A%20%20%3Cpath%20d%3D%22M330%20205h24v28h-24zM378%20205h24v28h-24zM330%20255h24v28h-24zM378%20255h24v28h-24zM330%20305h24v28h-24zM378%20305h24v28h-24z%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M730%20155h28v32h-28zM785%20155h28v32h-28zM840%20155h20v32h-20zM730%20215h28v32h-28zM785%20215h28v32h-28zM840%20215h20v32h-20zM730%20275h28v32h-28zM785%20275h28v32h-28zM840%20275h20v32h-20z%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M1215%20195h24v30h-24zM1265%20195h24v30h-24zM1215%20250h24v30h-24zM1265%20250h24v30h-24zM1215%20305h24v30h-24zM1265%20305h24v30h-24z%22%2F%3E%0A%3C%2Fg%3E%0A%3Cg%20fill%3D%22%230f3027%22%20opacity%3D%22.035%22%3E%0A%20%20%3Cpath%20d%3D%22M0%20390h1600v30H0zM300%20390V180h160v210zM690%20390V130h190v260zM1180%20390V165h150v225z%22%2F%3E%0A%3C%2Fg%3E%0A%3C%2Fsvg%3E");
+    background-repeat: no-repeat;
+    background-position: center bottom;
+    background-size: 100% 100%;
+    opacity: .72;
     pointer-events: none;
     z-index: 0;
+}
+body > * {
+    position: relative;
 }
