@@ -4,6 +4,12 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="دليل مشروعات رُبى للتطوير العقاري — مشروعات سكنية وتجارية وساحلية." />
+    <meta name="theme-color" content="#0b1613" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="كل المشروعات | رُبى للتطوير العقاري" />
+    <meta property="og:description" content="استكشف كافة وجهات رُبى السكنية والتجارية والساحلية." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1613'/%3E%3Ctext x='32' y='45' font-family='serif' font-size='34' font-weight='700' fill='%23d4b878' text-anchor='middle'%3E%D8%B1%3C/text%3E%3C/svg%3E" />
     <title>كل المشروعات | رُبى للتطوير العقاري</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,19 +18,29 @@
     <script src="supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="demo-projects.js"></script>
+    <script src="script.js" defer></script>
 </head>
 
-<body>
+<body class="inner-page">
+    <div class="scroll-progress" aria-hidden="true"><span></span></div>
+
     <header class="site-header scrolled" id="top">
         <div class="container nav-wrap">
-            <a class="logo" href="index.html">
+            <a class="logo" href="index.html" aria-label="رُبى، الصفحة الرئيسية">
                 <span class="logo-symbol">ر</span>
                 <span class="logo-text">رُبى<small>للتطوير العقاري</small></span>
             </a>
-            <nav class="main-nav">
+
+            <button class="menu-toggle" type="button" aria-label="فتح القائمة" aria-expanded="false"
+                aria-controls="main-nav">
+                <span></span><span></span>
+            </button>
+
+            <nav class="main-nav" id="main-nav" aria-label="القائمة الرئيسية">
                 <a href="index.html">الرئيسية</a>
                 <a href="index.html#about">عن رُبى</a>
-                <a href="projects.html" style="color: var(--gold-light);">المشروعات</a>
+                <a href="projects.html" style="color: var(--gold-light);" aria-current="page">المشروعات</a>
+                <a href="index.html#experience">رؤيتنا</a>
                 <a href="index.html#contact">تواصل معنا</a>
                 <a class="nav-cta" href="index.html#contact">احجز استشارتك <span>↖</span></a>
             </nav>
@@ -44,74 +60,21 @@
                 <a class="underlined-link" href="index.html" style="margin-top:0">العودة للرئيسية <span>←</span></a>
             </div>
 
-            <div class="project-grid" id="all-projects-grid" aria-live="polite"></div>
-            <p class="projects-empty" id="all-projects-empty" hidden>لا توجد مشروعات متاحة حالياً.</p>
+            <div class="project-grid" id="all-projects-grid" aria-live="polite" aria-busy="true"></div>
+            <p class="projects-empty" id="all-projects-empty" hidden>لا توجد مشروعات متاحة حاليًا. تواصل معنا لمعرفة
+                التفاصيل.</p>
         </div>
     </main>
 
     <footer class="footer">
         <div class="container footer-content">
-            <a class="logo" href="index.html"><span class="logo-symbol">ر</span><span class="logo-text">رُبى<small>للتطوير العقاري</small></span></a>
+            <a class="logo" href="index.html"><span class="logo-symbol">ر</span><span class="logo-text">رُبى<small>للتطوير
+                        العقاري</small></span></a>
             <p>نبني قيمة تدوم.</p>
             <span>© <span id="year"></span> رُبى للتطوير العقاري</span>
             <a class="back-top" href="#top">العودة للأعلى ↑</a>
         </div>
     </footer>
-
-    <script>
-        document.getElementById("year").textContent = new Date().getFullYear();
-
-        const cfg = window.ROBA_CONFIG ?? {};
-        const client = cfg.supabaseUrl && cfg.publishableKey && window.supabase?.createClient
-            ? window.supabase.createClient(cfg.supabaseUrl, cfg.publishableKey)
-            : null;
-
-        async function loadAllProjects() {
-            const grid = document.getElementById("all-projects-grid");
-            const empty = document.getElementById("all-projects-empty");
-            let published = [];
-
-            if (client) {
-                try {
-                    const { data } = await client
-                        .from("projects")
-                        .select("id,name,city,category,summary,cover_image_url,status,display_order")
-                        .eq("is_published", true)
-                        .order("display_order", { ascending: true });
-                    published = data ?? [];
-                } catch {
-                    published = [];
-                }
-            }
-
-            const all = [...published, ...(window.ROBA_DEMO_PROJECTS ?? [])];
-            if (!all.length) {
-                empty.hidden = false;
-                return;
-            }
-
-            grid.innerHTML = all.map((p, index) => `
-                <article class="project-card reveal visible">
-                    <div class="project-image-wrap">
-                        <a class="project-image project-live-${(index % 4) + 1}" href="index.html#contact">
-                            ${p.cover_image_url ? `<img src="${p.cover_image_url}" alt="${p.name}" loading="lazy">` : ""}
-                            <span class="project-arrow">↖</span>
-                            ${p.status ? `<span class="project-status-badge">${p.status}</span>` : ""}
-                        </a>
-                    </div>
-                    <div class="project-meta">
-                        <span>${p.city || "مشروعات رُبى"}</span>
-                        <span>${p.category || "سكني"}</span>
-                    </div>
-                    <h3>${p.name}</h3>
-                    <p>${p.summary || "تعرّف على تفاصيل المشروع وتواصل مع فريق رُبى."}</p>
-                    <a class="project-open" href="index.html#contact">طلب تفاصيل وحجز ←</a>
-                </article>
-            `).join("");
-        }
-
-        loadAllProjects();
-    </script>
 </body>
 
 </html>

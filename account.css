@@ -534,15 +534,15 @@ a {
 
 @media (max-width: 640px) {
     .acc-header-inner {
-    flex-wrap: wrap;
-    padding-block: 10px;
-}
+        flex-wrap: wrap;
+        padding-block: 10px;
+    }
 
-.acc-header nav {
-    flex-wrap: wrap;
-    gap: 10px 14px;
-    font-size: .85rem;
-}
+    .acc-header nav {
+        flex-wrap: wrap;
+        gap: 10px 14px;
+        font-size: .85rem;
+    }
 
     .acc-stats {
         grid-template-columns: 1fr;
@@ -553,4 +553,25 @@ a {
     .acc-skeleton {
         animation: none;
     }
+}
+
+/* حالة فارغة داخل شبكة الاقتراحات تمتد على كامل العرض */
+.acc-suggestions>.acc-empty {
+    grid-column: 1 / -1;
+}
+
+/* رسائل الحالة أعلى الصفحة */
+.acc-note {
+    margin-top: 10px;
+    font-size: .9rem;
+    font-weight: 700;
+    color: var(--muted);
+}
+
+.acc-note.is-error {
+    color: #a3231b;
+}
+
+.acc-note.is-success {
+    color: #1c6b3a;
 }

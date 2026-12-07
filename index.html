@@ -5,6 +5,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="رُبى للتطوير العقاري — مجتمعات سكنية بتصميم راقٍ وجودة تدوم." />
+    <meta name="theme-color" content="#0b1613" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="رُبى للتطوير العقاري" />
+    <meta property="og:title" content="رُبى | للتطوير العقاري" />
+    <meta property="og:description" content="مجتمعات سكنية بتصميم راقٍ وجودة تدوم — القاهرة الجديدة، مصر." />
+    <meta property="og:image" content="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1613'/%3E%3Ctext x='32' y='45' font-family='serif' font-size='34' font-weight='700' fill='%23d4b878' text-anchor='middle'%3E%D8%B1%3C/text%3E%3C/svg%3E" />
     <title>رُبى | للتطوير العقاري</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,34 +41,10 @@
                 <h2 class="gate-title">أهلاً بك في عالم رُبى</h2>
                 <p class="gate-desc">سجل دخولك لمتابعة مشروعاتك، أو تصفح الموقع كزائر لاستكشاف فرصك القادمة.</p>
                 <div class="gate-actions">
-                    <button id="gate-show-login-btn" class="button button-gold">تسجيل الدخول / إنشاء حساب</button>
-                    <button id="gate-browse-btn" class="button button-outline"
-                        style="color: var(--ink); border-color: var(--ink);">تصفح الموقع كزائر</button>
+                    <button id="gate-show-login-btn" class="button button-gold" type="button">تسجيل الدخول / إنشاء
+                        حساب</button>
+                    <button id="gate-browse-btn" class="button button-outline" type="button">تصفح الموقع كزائر</button>
                 </div>
-            </div>
-        </div>
-
-        <div id="gate-login-view" class="gate-view">
-            <div class="gate-content gate-login-card">
-                <button id="gate-back-btn" class="gate-back-btn">← رجوع</button>
-                <h2 class="gate-title" style="text-align: center; margin-bottom: 20px;">تسجيل الدخول</h2>
-                <form id="gate-login-form" class="client-login-form">
-                    <label for="gate-email">البريد الإلكتروني</label>
-                    <input id="gate-email" name="email" type="email" dir="ltr" autocomplete="email"
-                        placeholder="email@example.com" required>
-                    <label for="gate-password">كلمة المرور</label>
-                    <input id="gate-password" name="password" type="password" autocomplete="current-password"
-                        placeholder="٨ أحرف على الأقل" required>
-                    <div class="turnstile-slot" data-turnstile></div>
-                    <button class="button button-gold" id="gate-submit-btn" type="submit"
-                        style="margin-top: 20px; width:100%;">دخول <span>←</span></button>
-                    <p id="gate-login-status" aria-live="polite"
-                        style="text-align: center; margin-top: 10px; font-size: 0.9rem;"></p>
-                    <button type="button" id="gate-forgot-password-link" class="auth-mode-toggle">نسيت كلمة
-                        المرور؟</button>
-                    <button type="button" id="gate-register-link" class="auth-mode-toggle">ليس لديك حساب؟ أنشئ حسابًا
-                        جديدًا</button>
-                </form>
             </div>
         </div>
 
@@ -331,11 +315,11 @@
     <aside class="chat-widget" id="chat-widget" aria-label="التواصل مع فريق رُبى">
         <section class="chat-panel" id="chat-panel" hidden>
             <div class="chat-header">
-                <div><strong>فريق رُبى</strong><small><i></i> واجهة التواصل</small></div><button type="button"
+                <div><strong>فريق رُبى</strong><small><i></i> استفسارات العملاء</small></div><button type="button"
                     class="chat-close" aria-label="إغلاق المحادثة">×</button>
             </div>
             <div class="chat-agent"><span class="agent-avatar">ر</span>
-                <div><b>فريق رُبى</b><small>نرد على استفساراتك عبر البريد</small></div>
+                <div><b>فريق رُبى</b><small>نرد على استفساراتك خلال ساعات العمل</small></div>
             </div>
             <div class="chat-messages" id="chat-messages" aria-live="polite">
                 <p class="chat-bubble agent-bubble">أرسل استفسارك هنا وسيتواصل معك فريق رُبى في أقرب وقت.</p>
@@ -349,8 +333,8 @@
                         aria-label="إرسال الاستفسار">←</button></div>
                 <input class="honeypot" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
                 <div class="turnstile-slot" data-turnstile></div>
+                <p class="chat-action-note" aria-live="polite">سيتم إرسال استفسارك مباشرة إلى فريق رُبى</p>
             </form>
-            <p class="chat-action-note">سيتم إرسال استفسارك مباشرة إلى فريق رُبى</p>
         </section>
         <button type="button" class="chat-launcher" aria-expanded="false" aria-controls="chat-panel"><span
                 class="chat-launcher-icon">✉</span><span>تحدث مع مستشار</span><i>•</i></button>
@@ -461,21 +445,14 @@
     </dialog>
 
     <!-- بوكس النجاح (يظهر لو سجل من جوا الموقع) -->
-    <dialog id="in-site-success-dialog" class="in-site-success">
-        <div class="in-site-success-content">
-            <div class="success-icon-anim">✓</div>
-            <h2 id="in-site-success-name">أهلاً بك مجدداً</h2>
-            <p>تم تسجيل الدخول بنجاح إلى حسابك.</p>
-        </div>
-    </dialog>
-    <dialog id="admin-choice-dialog" class="in-site-success">
+    <dialog id="admin-choice-dialog" class="in-site-success" aria-labelledby="admin-choice-title">
         <div class="in-site-success-content">
             <div class="success-icon-anim">ر</div>
-            <h2>أهلاً بك يا <span id="admin-choice-name"></span></h2>
-            <p>تريد الدخول كإيه؟</p>
+            <h2 id="admin-choice-title">أهلاً بك يا <span id="admin-choice-name"></span></h2>
+            <p>حسابك يملك صلاحية إدارة. اختر إلى أين تريد الانتقال.</p>
             <div class="admin-choice-actions">
-                <button type="button" id="admin-choice-admin" class="button button-gold">ADMIN</button>
-                <button type="button" id="admin-choice-user" class="button">USER</button>
+                <button type="button" id="admin-choice-admin" class="button button-gold">لوحة التحكم</button>
+                <button type="button" id="admin-choice-user" class="button">متابعة كعميل</button>
             </div>
         </div>
     </dialog>
