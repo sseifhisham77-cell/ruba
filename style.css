@@ -29,11 +29,6 @@
     padding: 0;
 }
 
-/* أي عنصر عليه hidden يختفي فعليًا، حتى لو كان داخله قاعدة display تفرض الظهور */
-[hidden] {
-    display: none !important;
-}
-
 html {
     scroll-behavior: smooth;
     scroll-padding-top: 94px;
@@ -670,8 +665,7 @@ em {
 }
 
 .project-dialog-cover .project-gallery-btn {
-    top: auto;
-    bottom: 16px;
+    top: 16px;
     right: 16px;
 }
 
@@ -1210,8 +1204,7 @@ em {
 
 .client-dialog {
     width: min(470px, calc(100% - 28px));
-    color: var(--ink);
-    background: var(--paper);
+    color: #d4b878;
 }
 
 .project-dialog {
@@ -1229,7 +1222,7 @@ em {
 
 .client-dialog-inner {
     padding: 28px;
-    background: var(--paper);
+    background: linear-gradient(120deg, #616d67, #275333);
 }
 
 .client-dialog-head {
@@ -1244,26 +1237,19 @@ em {
     margin-left: 0;
     width: 40px;
     height: 40px;
-    border: 1px solid var(--line);
+    border: 0;
     border-radius: 50%;
     background: #f1efe8;
-    color: var(--ink);
+    color: red;
     font-size: 1.25rem;
     cursor: pointer;
-    transition: background .2s ease, color .2s ease;
-}
-
-.client-dialog-close:hover,
-.project-dialog-close:hover {
-    background: var(--gold);
-    color: var(--ink);
 }
 
 .client-login-form {
     display: grid;
     gap: 12px;
     margin-top: 16px;
-    color: var(--ink);
+    color: #f6f4ee;
 }
 
 #client-register-fields[hidden] {
@@ -1275,15 +1261,13 @@ em {
     padding: 8px 12px;
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
-    background: #fff;
-    color: var(--ink);
 }
 
 .auth-mode-toggle {
     justify-self: start;
     border: 0;
     background: none;
-    color: #84662b;
+    color: #ffffff;
     font-weight: 700;
     font-size: .84rem;
     cursor: pointer;
@@ -2101,17 +2085,19 @@ body>* {
 }
 
 /* =========================================================
-   إصلاحات واجهة (مراجعة UX) — مكوّنات كانت بلا تنسيق
+   إصلاحات الأخطاء فقط — لا تغيير في التصميم
    ========================================================= */
 
-/* 1) رسائل النماذج: نص واضح بحالة لونية بدل نص خام */
+/* 1) special attribute hidden was being overridden by display rules */
+[hidden] {
+    display: none !important;
+}
+
+/* 2) message elements had no styling and appeared as raw text */
 .form-message,
 .appointment-message,
 .project-action-message,
-.chat-action-note,
-.client-account-status,
-#client-login-status,
-#gate-login-status {
+.chat-action-note {
     min-height: 1.4em;
     margin-top: 10px;
     font-size: .88rem;
@@ -2123,38 +2109,11 @@ body>* {
 .form-message:empty,
 .appointment-message:empty,
 .project-action-message:empty,
-.chat-action-note:empty,
-#client-login-status:empty {
+.chat-action-note:empty {
     display: none;
 }
 
-.is-error,
-.form-message.is-error,
-.appointment-message.is-error,
-.project-action-message.is-error,
-.chat-action-note.is-error,
-.client-account-status.is-error,
-#client-login-status.is-error,
-#gate-login-status.is-error {
-    color: #a3231b;
-}
-
-.is-success,
-.form-message.is-success,
-.appointment-message.is-success,
-.project-action-message.is-success,
-.chat-action-note.is-success,
-.client-account-status.is-success,
-#client-login-status.is-success,
-#gate-login-status.is-success {
-    color: #1c6b3a;
-}
-
-.is-pending {
-    color: var(--muted);
-}
-
-/* 2) الهياكل المؤقتة أثناء التحميل: كان ارتفاعها صفرًا */
+/* 3) placeholder blocks had zero height */
 .loading-skeleton {
     height: 220px;
     border-radius: var(--radius-card);
@@ -2183,7 +2142,7 @@ body>* {
     }
 }
 
-/* 3) حالة «لا توجد مشروعات» */
+/* 4) empty-state and portal blocks were unstyled */
 .projects-empty {
     margin-top: 18px;
     padding: 26px 22px;
@@ -2195,7 +2154,6 @@ body>* {
     font-weight: 600;
 }
 
-/* 4) بطاقات بوابة العميل: كانت نصوصها ملتصقة بلا تنسيق */
 .project-empty-state,
 .doc-placeholder {
     display: flex;
@@ -2225,7 +2183,6 @@ body>* {
     color: var(--ink);
     font-weight: 800;
     font-size: .8rem;
-    letter-spacing: .5px;
 }
 
 .project-empty-state b,
@@ -2241,11 +2198,6 @@ body>* {
     color: var(--muted);
     font-size: .82rem;
     line-height: 1.7;
-}
-
-.doc-placeholder>span:last-child {
-    color: var(--gold);
-    font-size: 1.2rem;
 }
 
 .client-project-list,
@@ -2274,11 +2226,6 @@ body>* {
     font-size: .85rem;
 }
 
-.client-project-item .roba-progress-line {
-    margin-top: 10px;
-    font-size: .82rem;
-}
-
 .client-document-item {
     display: flex;
     align-items: center;
@@ -2298,86 +2245,7 @@ body>* {
     white-space: nowrap;
 }
 
-.client-appointment-list p {
-    margin: 0;
-    padding: 10px 12px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: #faf8f3;
-    font-size: .86rem;
-    color: var(--ink-soft);
-}
-
-/* 5) زر تسجيل الخروج في بوابة الخدمات */
-.portal-login-trigger {
-    min-height: 40px;
-    padding: 0 16px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: #fff;
-    color: var(--ink);
-    font-weight: 700;
-    font-size: .85rem;
-    cursor: pointer;
-}
-
-.portal-login-trigger:hover {
-    border-color: var(--gold);
-}
-
-/* 6) الدردشة: النص التوضيحي داخل النموذج */
-.chat-form .chat-action-note {
-    margin: 0;
-    padding: 2px 4px 0;
-    font-size: .74rem;
-    font-weight: 600;
-    text-align: center;
-}
-
-.chat-header small i {
-    background: var(--gold);
-    box-shadow: 0 0 0 3px rgb(194 159 89 / 22%);
-}
-
-/* 7) شارة «بيانات تجريبية» على كروت المشروعات */
-.project-demo-badge {
-    position: absolute;
-    top: 12px;
-    inset-inline-end: 12px;
-    z-index: 2;
-    padding: 3px 10px;
-    border-radius: 99px;
-    background: rgb(15 29 25 / 78%);
-    color: #f4e7c8;
-    font-size: .68rem;
-    font-weight: 700;
-    letter-spacing: .3px;
-}
-
-/* 8) زر القائمة في الصفحات الداخلية (projects) */
-.site-header .menu-toggle {
-    order: 3;
-}
-
-@media (min-width: 701px) {
-    .site-header .menu-toggle {
-        display: none;
-    }
-}
-
-/* 9) النوافذ: منع تمرير الخلفية عند الفتح */
+/* 5) prevent background scroll while a dialog is open */
 body:has(dialog[open]) {
     overflow: hidden;
-}
-
-/* صفحة داخلية: الهيدر يبقى داكنًا دائمًا فوق الخلفية الفاتحة */
-.inner-page .site-header {
-    background: linear-gradient(90deg, rgb(11 22 19 / 96%), rgb(22 42 36 / 96%));
-    box-shadow: var(--shadow-md);
-    backdrop-filter: blur(14px);
-}
-
-.inner-page .nav-wrap {
-    min-height: 74px;
-    border-bottom-color: transparent;
 }
