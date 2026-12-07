@@ -154,19 +154,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 });
 
-// إغلاق بوكس النجاح الداخلي
-document.getElementById("close-in-site-success")?.addEventListener("click", () => {
-    document.getElementById("in-site-success-dialog").close();
-});
+
 
 // 2. التعامل مع حالة تسجيل الدخول (Success Messages)
 if (supabaseClient) {
     supabaseClient.auth.onAuthStateChange((event, session) => {
         window.setTimeout(() => setClientSession(session), 0);
 
-        if (event === "SIGNED_IN" && session?.user) {
+                if (event === "SIGNED_IN" && session?.user) {
             localStorage.setItem('roba_logged_in', 'true');
             localStorage.setItem('roba_login_time', Date.now().toString());
+
+            // 1. استخراج اسم المستخدم من البيانات
+            const userName = session.user.user_metadata?.full_name || session.user.email.split('@')[0] || 'عميلنا العزيز';
+            const greetingText = `أهلاً بك يا ${userName}`;
 
             const loginSource = sessionStorage.getItem('login_source');
             const gate = document.getElementById("welcome-gate");
@@ -175,10 +176,13 @@ if (supabaseClient) {
             const inSiteDialog = document.getElementById("in-site-success-dialog");
 
             if (loginSource === 'gate' && gate) {
-                // سجل من البوابة
+                // 2. سجل من البوابة (شاشة النجاح الكبيرة)
+                document.getElementById("gate-success-name").textContent = greetingText;
+                
                 gateLoginView.classList.remove("active");
                 gateSuccessView.classList.add("active");
 
+                // تختفي البوابة وتدخل الموقع بعد 3 ثواني
                 setTimeout(() => {
                     gate.classList.add("hidden");
                     sessionStorage.removeItem('login_source');
@@ -191,10 +195,16 @@ if (supabaseClient) {
                     }
                 }, 3000);
             } else {
-                // سجل من الموقع
+                // 3. سجل من داخل الموقع (البوكس اللي في النص)
                 clientAuthDialog?.close();
                 if (inSiteDialog && !inSiteDialog.open) {
+                    document.getElementById("in-site-success-name").textContent = greetingText;
                     inSiteDialog.showModal();
+                    
+                    // يقفل لوحده بعد ثانيتين
+                    setTimeout(() => {
+                        inSiteDialog.close();
+                    }, 2000);
                 }
             }
         }

@@ -1970,36 +1970,50 @@ dialog::-webkit-scrollbar,
     }
 }
 
+/* 4. بوكس النجاح (يظهر لو سجل من جوا) */
 .in-site-success {
     border: none;
-    border-radius: 20px;
     padding: 0;
     background: transparent;
+    width: 100vw;
+    height: 100vh;
+    max-width: 100vw;
+    max-height: 100vh;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.in-site-success[open] {
+    display: flex;
 }
 
 .in-site-success::backdrop {
-    background: rgba(15, 29, 25, 0.6);
-    backdrop-filter: blur(8px);
+    background: rgba(15, 29, 25, 0.85);
+    backdrop-filter: blur(10px);
 }
 
 .in-site-success-content {
     background: var(--paper);
-    padding: 40px;
-    border-radius: 20px;
+    padding: 50px 40px;
+    border-radius: 24px;
     text-align: center;
     box-shadow: var(--shadow-lg);
-    border-top: 5px solid var(--gold);
-    min-width: 300px;
-    animation: popIn 0.4s ease forwards;
+    border-top: 6px solid var(--gold);
+    width: 90%;
+    max-width: 500px;
+    animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 }
 
 .in-site-success-content h2 {
-    font-size: 1.8rem;
-    margin-top: 15px;
+    font-size: 2rem;
+    margin-top: 20px;
     color: var(--ink);
 }
 
 .in-site-success-content p {
     color: var(--muted);
-    margin-top: 5px;
+    margin-top: 10px;
+    font-size: 1.1rem;
 }
