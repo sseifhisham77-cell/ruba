@@ -533,9 +533,16 @@ a {
 }
 
 @media (max-width: 640px) {
-    .acc-header nav a {
-        display: none;
-    }
+    .acc-header-inner {
+    flex-wrap: wrap;
+    padding-block: 10px;
+}
+
+.acc-header nav {
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    font-size: .85rem;
+}
 
     .acc-stats {
         grid-template-columns: 1fr;

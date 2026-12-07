@@ -26,7 +26,7 @@
         </div>
     </header>
 
-    <main class="acc-wrap" style="padding-block: 40px;">
+    <main id="admin-main" class="acc-wrap" style="padding-block: 40px;" hidden>
         <div class="admin-tabs">
             <button class="admin-tab active" data-target="clients-section">العملاء</button>
             <button class="admin-tab" data-target="projects-section">المشروعات</button>
@@ -94,6 +94,7 @@
                     <input type="checkbox" name="is_published"> نشر المشروع في الموقع
                 </label>
             </div>
+            <p id="edit-form-status" aria-live="polite" style="margin-top: 14px; font-weight: 700;"></p>
             <div class="edit-actions">
                 <button type="submit" class="acc-btn acc-btn-gold">حفظ التعديلات</button>
             </div>

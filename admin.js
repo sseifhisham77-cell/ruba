@@ -8,14 +8,20 @@ async function checkAdmin() {
         window.location.href = "index.html#login";
         return null;
     }
-    
-    // التحقق من الصلاحية
-    const { data: profile } = await client.from('client_profiles').select('role').eq('id', user.id).single();
-    if (!profile || profile.role !== 'admin') {
-        alert("غير مصرح لك بالدخول لهذه الصفحة.");
+
+    const { data: profile, error } = await client
+        .from('client_profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single();
+
+    if (error || !profile || profile.role !== 'admin') {
         window.location.href = "account.html";
         return null;
     }
+
+    const main = document.getElementById('admin-main');
+    if (main) main.hidden = false;
     return user;
 }
 
@@ -44,14 +50,27 @@ async function loadClients() {
         return;
     }
 
-    tbody.innerHTML = data.map(c => `
-        <tr>
-            <td>${c.full_name || 'غير محدد'}</td>
-            <td dir="ltr">${c.email || 'غير محدد'}</td>
-            <td dir="ltr">${c.phone || 'غير محدد'}</td>
-            <td>${new Date(c.created_at).toLocaleDateString('ar-EG')}</td>
-        </tr>
-    `).join('');
+    const rows = data.map(c => {
+        const tr = document.createElement('tr');
+
+        const nameTd = document.createElement('td');
+        nameTd.textContent = c.full_name || 'غير محدد';
+
+        const emailTd = document.createElement('td');
+        emailTd.dir = 'ltr';
+        emailTd.textContent = c.email || 'غير محدد';
+
+        const phoneTd = document.createElement('td');
+        phoneTd.dir = 'ltr';
+        phoneTd.textContent = c.phone || 'غير محدد';
+
+        const dateTd = document.createElement('td');
+        dateTd.textContent = new Date(c.created_at).toLocaleDateString('ar-EG');
+
+        tr.append(nameTd, emailTd, phoneTd, dateTd);
+        return tr;
+    });
+    tbody.replaceChildren(...rows);
 }
 
 // تحميل المشروعات
@@ -61,26 +80,40 @@ async function loadProjects() {
     const { data, error } = await client.from('projects').select('*').order('display_order', { ascending: true });
     
     if (error) {
-        list.innerHTML = '<p>تعذر تحميل المشروعات.</p>';
+        list.textContent = 'تعذر تحميل المشروعات.';
         return;
     }
     
     currentProjects = data;
     
-    list.innerHTML = data.map(p => `
-        <div class="admin-project-card">
-            <h3>${p.name}</h3>
-            <span class="status-badge ${p.is_published ? '' : 'draft'}">${p.is_published ? 'منشور' : 'مسودة'}</span>
-            <p>${p.city || ''} - ${p.category || ''}</p>
-            <p>${p.summary || 'لا يوجد وصف'}</p>
-            <button class="acc-btn acc-btn-outline edit-btn" data-id="${p.id}" style="margin-top:auto;">تعديل المشروع</button>
-        </div>
-    `).join('');
+    const cards = data.map(p => {
+        const card = document.createElement('div');
+        card.className = 'admin-project-card';
 
-    // ربط أزرار التعديل
-    document.querySelectorAll('.edit-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => openEditDialog(e.target.dataset.id));
+        const title = document.createElement('h3');
+        title.textContent = p.name;
+
+        const badge = document.createElement('span');
+        badge.className = `status-badge ${p.is_published ? '' : 'draft'}`;
+        badge.textContent = p.is_published ? 'منشور' : 'مسودة';
+
+        const meta = document.createElement('p');
+        meta.textContent = `${p.city || ''} - ${p.category || ''}`;
+
+        const summary = document.createElement('p');
+        summary.textContent = p.summary || 'لا يوجد وصف';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'acc-btn acc-btn-outline edit-btn';
+        btn.style.marginTop = 'auto';
+        btn.textContent = 'تعديل المشروع';
+        btn.addEventListener('click', () => openEditDialog(p.id));
+
+        card.append(title, badge, meta, summary, btn);
+        return card;
     });
+    list.replaceChildren(...cards);
 }
 
 // فتح نافذة التعديل
@@ -88,30 +121,31 @@ const dialog = $('#edit-project-dialog');
 const form = $('#edit-project-form');
 
 function openEditDialog(id) {
-    const project = currentProjects.find(p => p.id === id);
+    const project = currentProjects.find(p => String(p.id) === String(id));
     if (!project) return;
 
-    // ملء الفورم
+    const statusEl = $('#edit-form-status');
+    if (statusEl) statusEl.textContent = '';
+
     form.elements.id.value = project.id;
-    form.elements.name.value = project.name || '';
-    form.elements.city.value = project.city || '';
-    form.elements.category.value = project.category || '';
-    form.elements.status.value = project.status || '';
-    form.elements.summary.value = project.summary || '';
-    form.elements.cover_image_url.value = project.cover_image_url || '';
-    form.elements.price_from.value = project.price_from || '';
-    form.elements.down_payment.value = project.down_payment || '';
-    form.elements.installment_years.value = project.installment_years || '';
-    form.elements.units.value = project.units || '';
-    form.elements.area.value = project.area || '';
-    form.elements.expected_return.value = project.expected_return || '';
-    form.elements.min_investment.value = project.min_investment || '';
-    form.elements.display_order.value = project.display_order || 0;
-    form.elements.is_published.checked = project.is_published;
+    form.elements.name.value = project.name ?? '';
+    form.elements.city.value = project.city ?? '';
+    form.elements.category.value = project.category ?? '';
+    form.elements.status.value = project.status ?? '';
+    form.elements.summary.value = project.summary ?? '';
+    form.elements.cover_image_url.value = project.cover_image_url ?? '';
+    form.elements.price_from.value = project.price_from ?? '';
+    form.elements.down_payment.value = project.down_payment ?? '';
+    form.elements.installment_years.value = project.installment_years ?? '';
+    form.elements.units.value = project.units ?? '';
+    form.elements.area.value = project.area ?? '';
+    form.elements.expected_return.value = project.expected_return ?? '';
+    form.elements.min_investment.value = project.min_investment ?? '';
+    form.elements.display_order.value = project.display_order ?? 0;
+    form.elements.is_published.checked = Boolean(project.is_published);
 
     dialog.showModal();
 }
-
 // حفظ التعديلات
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -146,15 +180,25 @@ form.addEventListener('submit', async (e) => {
     btn.textContent = "حفظ التعديلات";
     btn.disabled = false;
 
+    const statusEl = $('#edit-form-status');
     if (error) {
-        alert("حدث خطأ أثناء الحفظ: " + error.message);
+        if (statusEl) {
+            statusEl.textContent = "حدث خطأ أثناء الحفظ: " + error.message;
+            statusEl.style.color = "#c62828";
+        }
     } else {
-        dialog.close();
-        loadProjects(); // إعادة تحميل القائمة
-        alert("تم حفظ التعديلات بنجاح!");
+        if (statusEl) {
+            statusEl.textContent = "تم حفظ التعديلات بنجاح!";
+            statusEl.style.color = "#138a4a";
+        }
+        await loadProjects();
+        setTimeout(() => dialog.close(), 900);
     }
 });
 
+dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
+});
 document.querySelector('.close-dialog').addEventListener('click', () => dialog.close());
 
 // تسجيل الخروج
@@ -172,4 +216,4 @@ checkAdmin().then(user => {
         loadClients();
         loadProjects();
     }
-});
+}); 

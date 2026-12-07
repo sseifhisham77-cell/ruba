@@ -1249,7 +1249,10 @@ em {
     display: grid;
     gap: 12px;
     margin-top: 16px;
-    color: #000000 !important;
+    color: #f6f4ee;
+}
+#client-register-fields[hidden] {
+    display: none !important;
 }
 
 .client-login-form input {
@@ -1739,6 +1742,14 @@ dialog::-webkit-scrollbar,
     display: flex;
     align-items: center;
     justify-content: center;
+    animation: splashHideFallback 0.3s ease 2.2s forwards;
+}
+@keyframes splashHideFallback {
+    to {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+    }
 }
 
 #splash-screen.hidden {

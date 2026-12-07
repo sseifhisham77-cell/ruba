@@ -12,11 +12,11 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="style.css" />
-    <script src="supabase-config.js"></script>
+    <link rel="stylesheet" href="style.css?v=2" />
+    <script src="supabase-config.js?v=2"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="demo-projects.js"></script>
-    <script src="script.js" defer></script>
+    <script src="demo-projects.js?v=2"></script>
+    <script src="script.js?v=2" defer></script>
 </head>
 
 <body>
@@ -56,8 +56,10 @@
                         style="margin-top: 20px; width:100%;">دخول <span>←</span></button>
                     <p id="gate-login-status" aria-live="polite"
                         style="text-align: center; margin-top: 10px; font-size: 0.9rem;"></p>
-                    <button type="button" id="gate-forgot-password-link" class="auth-mode-toggle">نسيت كلمة المرور؟</button>
-                    <button type="button" id="gate-register-link" class="auth-mode-toggle">ليس لديك حساب؟ أنشئ حسابًا جديدًا</button>
+                    <button type="button" id="gate-forgot-password-link" class="auth-mode-toggle">نسيت كلمة
+                        المرور؟</button>
+                    <button type="button" id="gate-register-link" class="auth-mode-toggle">ليس لديك حساب؟ أنشئ حسابًا
+                        جديدًا</button>
                 </form>
             </div>
         </div>
@@ -183,7 +185,7 @@
                         </div>
                     </div>
                     <a class="underlined-link reveal" href="projects.html" style="margin-top:0">كل المشروعات
-                       <span>←</span></a>
+                        <span>←</span></a>
                 </div>
 
                 <div class="project-grid" id="project-grid" aria-live="polite" aria-busy="true"></div>
@@ -220,8 +222,9 @@
                                 </div>
                                 <p class="portal-muted">ملفات العقود والمخططات الخاصة بمشروعاتك.</p>
                                 <div class="doc-placeholder" id="client-documents-empty"><span>PDF</span><span><b>لا
-                                            توجد مستندات متاحة</b><small>سجّل الدخول لعرض ملفات
-                                            مشروعك</small></span><span>⌕</span></div>
+                                            توجد مستندات متاحة</b>
+                                        <small>ستظهر ملفات العقود والمخططات هنا فور رفعها من
+                                            الفريق</small></span><span>⌕</span></div>
                                 <div class="client-document-list" id="client-document-list"></div>
                             </article>
                         </div>
@@ -335,8 +338,7 @@
                 <div><b>فريق رُبى</b><small>نرد على استفساراتك عبر البريد</small></div>
             </div>
             <div class="chat-messages" id="chat-messages" aria-live="polite">
-                <p class="chat-bubble agent-bubble">أرسل استفسارك وسيفتح تطبيق البريد لديك لإكمال الإرسال إلى فريق رُبى.
-                </p>
+                <p class="chat-bubble agent-bubble">أرسل استفسارك هنا وسيتواصل معك فريق رُبى في أقرب وقت.</p>
             </div>
             <form id="chat-form" class="chat-form">
                 <div class="chat-contact-fields"><input name="name" placeholder="اسمك" aria-label="اسمك" maxlength="120"
@@ -348,7 +350,7 @@
                 <input class="honeypot" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
                 <div class="turnstile-slot" data-turnstile></div>
             </form>
-            <p class="chat-action-note">سيتم فتح برنامج البريد لإكمال الإرسال</p>
+            <p class="chat-action-note">سيتم إرسال استفسارك مباشرة إلى فريق رُبى</p>
         </section>
         <button type="button" class="chat-launcher" aria-expanded="false" aria-controls="chat-panel"><span
                 class="chat-launcher-icon">✉</span><span>تحدث مع مستشار</span><i>•</i></button>
@@ -364,11 +366,11 @@
             </div>
             <p id="client-auth-intro">أدخل بريدك الإلكتروني وكلمة المرور.</p>
             <form id="client-login-form" class="client-login-form">
-                <div id="client-register-fields" hidden>
+                <div id="client-register-fields" hidden style="display:grid; gap:12px;">
                     <label for="client-register-name">الاسم الكامل</label>
                     <input id="client-register-name" name="full_name" type="text" autocomplete="name" minlength="2"
                         maxlength="120" placeholder="اسمك الكامل">
-                    <br><br>
+
                     <label for="client-number">رقم الهاتف</label>
                     <input id="client-number" name="phone" type="tel" autocomplete="tel" placeholder="+20">
                 </div>
@@ -467,16 +469,16 @@
         </div>
     </dialog>
     <dialog id="admin-choice-dialog" class="in-site-success">
-    <div class="in-site-success-content">
-        <div class="success-icon-anim">ر</div>
-        <h2>أهلاً بك يا <span id="admin-choice-name"></span></h2>
-        <p>تريد الدخول كإيه؟</p>
-        <div class="admin-choice-actions">
-            <button type="button" id="admin-choice-admin" class="button button-gold">الدخول كأدمن</button>
-            <button type="button" id="admin-choice-user" class="button">الدخول كمستخدم عادي</button>
+        <div class="in-site-success-content">
+            <div class="success-icon-anim">ر</div>
+            <h2>أهلاً بك يا <span id="admin-choice-name"></span></h2>
+            <p>تريد الدخول كإيه؟</p>
+            <div class="admin-choice-actions">
+                <button type="button" id="admin-choice-admin" class="button button-gold">ADMIN</button>
+                <button type="button" id="admin-choice-user" class="button">USER</button>
+            </div>
         </div>
-    </div>
-</dialog>
+    </dialog>
 </body>
 
 </html>
