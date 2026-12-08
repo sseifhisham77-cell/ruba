@@ -20,6 +20,8 @@ const CONTACT_EMAIL = "hello@roba-realestate.com";
 const backendConfig = window.ROBA_CONFIG ?? {};
 const supabaseUrl = (backendConfig.supabaseUrl ?? "").replace(/\/$/, "");
 const publishableKey = backendConfig.publishableKey ?? "";
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isUUID = (value) => UUID_RE.test(String(value ?? ""));
 
 const supabaseClient = supabaseUrl && publishableKey && window.supabase?.createClient
     ? window.supabase.createClient(supabaseUrl, publishableKey, {
@@ -38,6 +40,19 @@ function initSplashAndGate() {
     const gate = document.getElementById("welcome-gate");
     const isLogged = localStorage.getItem("roba_logged_in") === "true";
     const gatePassed = sessionStorage.getItem("roba_gate_passed") === "true";
+    const hasLoginHash = window.location.hash === "#login";
+
+    if (hasLoginHash) {
+        sessionStorage.setItem("roba_gate_passed", "true");
+        sessionStorage.setItem("login_source", "site");
+        setTimeout(() => {
+            if (splash) splash.classList.add("hidden");
+            if (gate) gate.classList.add("hidden");
+            openAuthDialog("login");
+        }, 300);
+        return;
+    }
+
     const delay = (isLogged || gatePassed) ? 300 : 1800;
     setTimeout(() => {
         if (splash) splash.classList.add("hidden");
@@ -100,6 +115,9 @@ if (supabaseClient) {
         }
         if (event === "SIGNED_IN" && session?.user) {
             localStorage.setItem("roba_logged_in", "true");
+            if (window.location.hash === "#login") {
+                history.replaceState(null, "", window.location.pathname + window.location.search);
+            }
             setTimeout(async () => {
                 const userName = session.user.user_metadata?.full_name || session.user.email?.split("@")[0] || "عميلنا العزيز";
                 const greeting = `أهلاً بك يا ${userName}`;
@@ -219,20 +237,23 @@ async function submitRequest(formElement, payload, fallbackSubject, fallbackBody
 const dataProvider = {
     createAppointment: (formElement, appointment) => submitRequest(formElement, {
         type: "appointment", name: appointment.name, phone: appointment.phone,
-        appointment_type: appointment.type, preferred_at: appointment.preferredAt, project: appointment.project
+        appointment_type: appointment.type, preferred_at: appointment.preferredAt,
+        project: isUUID(appointment.project) ? appointment.project : null
     }, "طلب موعد عقاري | رُبى", [`الاسم: ${appointment.name}`, `الهاتف: ${appointment.phone}`, `نوع الموعد: ${appointment.typeLabel}`, `التاريخ والوقت المفضل: ${appointment.preferredLabel}`, `المشروع: ${appointment.projectLabel || "غير محدد"}`].join("\n")),
     sendMessage: (formElement, message) => submitRequest(formElement, {
         type: "support", name: message.name, phone: message.phone, message: message.text
     }, "استفسار عقاري | رُبى", [`الاسم: ${message.name}`, `الهاتف: ${message.phone}`, `الاستفسار: ${message.text}`].join("\n")),
     sendContactRequest: (formElement, request) => submitRequest(formElement, {
-        type: "contact", name: request.name, phone: request.phone, project: request.project
+        type: "contact", name: request.name, phone: request.phone,
+        project: isUUID(request.project) ? request.project : null
     }, "طلب تواصل | رُبى", [`الاسم: ${request.name}`, `الهاتف: ${request.phone}`, `المشروع: ${request.projectLabel || "غير محدد"}`].join("\n")),
     submitProjectAction: (formElement, data) => {
         const projectLabel = data.projectName || "غير محدد";
         const amountLabel = data.amount || "";
+        const projectId = isUUID(data.projectId) ? data.projectId : null;
         if (data.intent === "investment") {
             return submitRequest(formElement, {
-                type: "contact", name: data.name, phone: data.phone, project: data.projectId
+                type: "contact", name: data.name, phone: data.phone, project: projectId
             }, `طلب استثمار | ${projectLabel}`, [
                 `الاسم: ${data.name}`, `الهاتف: ${data.phone}`, `المشروع: ${projectLabel}`,
                 amountLabel ? `المبلغ المتوقع: ${amountLabel}` : ""
@@ -243,7 +264,7 @@ const dataProvider = {
         preferred.setHours(10, 0, 0, 0);
         return submitRequest(formElement, {
             type: "appointment", name: data.name, phone: data.phone,
-            appointment_type: "site_visit", preferred_at: preferred.toISOString(), project: data.projectId
+            appointment_type: "site_visit", preferred_at: preferred.toISOString(), project: projectId
         }, `طلب حجز | ${projectLabel}`, [
             `الاسم: ${data.name}`, `الهاتف: ${data.phone}`, `المشروع: ${projectLabel}`, `نوع الطلب: حجز وحدة`
         ].join("\n"));
@@ -294,7 +315,7 @@ function addProjectOptions(projects) {
         select.replaceChildren();
         if (first) select.append(first);
         projects.forEach((project) => {
-            if (!/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(project.id))) return;
+            if (!isUUID(project.id)) return;
             const option = document.createElement("option");
             option.value = project.id;
             option.textContent = project.name;

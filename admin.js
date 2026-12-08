@@ -1,4 +1,9 @@
-const client = window.supabase.createClient(ROBA_CONFIG.supabaseUrl, ROBA_CONFIG.publishableKey);
+const cfg = window.ROBA_CONFIG ?? {};
+if (!cfg.supabaseUrl || !cfg.publishableKey || !window.supabase?.createClient) {
+    document.body.innerHTML = '<p style="padding:40px;text-align:center;font-family:sans-serif;">تعذر تحميل إعدادات الموقع. حدّث الصفحة أو تواصل مع الدعم.</p>';
+    throw new Error("config_missing");
+}
+const client = window.supabase.createClient(cfg.supabaseUrl, cfg.publishableKey);
 const $ = (selector) => document.querySelector(selector);
 
 // حماية الصفحة

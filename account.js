@@ -187,10 +187,13 @@
     }
 
     document.getElementById("logoutBtn")?.addEventListener("click", async () => {
-        if (!client) return;
-        await client.auth.signOut();
-        window.location.replace("index.html");
-    });
+    if (!client) return;
+    await client.auth.signOut();
+    localStorage.removeItem("roba_logged_in");
+    sessionStorage.removeItem("roba_gate_passed");
+    sessionStorage.removeItem("login_source");
+    window.location.replace("index.html");
+});
 
     void init();
 })();
