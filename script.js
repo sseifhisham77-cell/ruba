@@ -59,9 +59,9 @@ if (document.readyState === "loading") {
 
 // أزرار البوابة
 document.getElementById("gate-show-login-btn")?.addEventListener("click", () => {
-    document.getElementById("gate-welcome-view")?.classList.remove("active");
-    document.getElementById("gate-login-view")?.classList.add("active");
-    requestAnimationFrame(renderVisibleTurnstiles);
+    document.getElementById("welcome-gate")?.classList.add("hidden");
+    sessionStorage.setItem("roba_gate_passed", "true");
+    openAuthDialog();
 });
 
 document.getElementById("gate-back-btn")?.addEventListener("click", () => {
