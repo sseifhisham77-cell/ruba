@@ -1,7 +1,6 @@
 const header = document.querySelector(".site-header");
 const menuToggle = document.querySelector(".menu-toggle");
 const navigation = document.querySelector(".main-nav");
-const loader = document.querySelector(".page-loader");
 const form = document.querySelector("#contact-form");
 const appointmentForm = document.querySelector("#appointment-form");
 const chatPanel = document.querySelector("#chat-panel");
@@ -33,21 +32,16 @@ const supabaseClient = supabaseUrl && publishableKey && window.supabase?.createC
     })
     : null;
 
-// =========================================
-// 1. شاشة اللوجو والترحيب (Splash & Gate)
-// =========================================
+// ========== Splash & Gate ==========
 function initSplashAndGate() {
     const splash = document.getElementById("splash-screen");
     const gate = document.getElementById("welcome-gate");
     const isLogged = localStorage.getItem("roba_logged_in") === "true";
     const gatePassed = sessionStorage.getItem("roba_gate_passed") === "true";
     const delay = (isLogged || gatePassed) ? 300 : 1800;
-
     setTimeout(() => {
         if (splash) splash.classList.add("hidden");
-        if (!isLogged && !gatePassed && gate) {
-            gate.classList.remove("hidden");
-        }
+        if (!isLogged && !gatePassed && gate) gate.classList.remove("hidden");
     }, delay);
 }
 
@@ -57,16 +51,11 @@ if (document.readyState === "loading") {
     initSplashAndGate();
 }
 
-// أزرار البوابة
 document.getElementById("gate-show-login-btn")?.addEventListener("click", () => {
     document.getElementById("welcome-gate")?.classList.add("hidden");
     sessionStorage.setItem("roba_gate_passed", "true");
-    openAuthDialog();
-});
-
-document.getElementById("gate-back-btn")?.addEventListener("click", () => {
-    document.getElementById("gate-login-view")?.classList.remove("active");
-    document.getElementById("gate-welcome-view")?.classList.add("active");
+    sessionStorage.setItem("login_source", "gate");
+    openAuthDialog("login");
 });
 
 document.getElementById("gate-browse-btn")?.addEventListener("click", () => {
@@ -82,87 +71,22 @@ function authErrorMessage(error) {
     if (msg.includes("User already registered")) return "هذا البريد الإلكتروني مسجل بالفعل.";
     if (msg.includes("Password should be at least")) return "كلمة المرور يجب أن تكون 8 أحرف على الأقل.";
     if (msg.includes("For security purposes")) return "تم إرسال محاولات كثيرة، انتظر دقيقة ثم حاول مجدداً.";
+    if (msg.toLowerCase().includes("captcha")) return "أكمل خطوة التحقق الأمني أولاً.";
     return msg || "حدث خطأ غير متوقع، حاول مرة أخرى.";
 }
 
-// تسجيل الدخول من البوابة
-document.getElementById("gate-login-form")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const formEl = e.target;
-    const btn = document.getElementById("gate-submit-btn");
-    const status = document.getElementById("gate-login-status");
-    const email = document.getElementById("gate-email").value.trim();
-    const password = document.getElementById("gate-password").value;
-    const captchaToken = captchaFor(formEl);
-
-    if (!captchaToken) {
-        status.textContent = "أكمل خطوة التحقق الأمني أولاً.";
-        status.style.color = "red";
-        return;
-    }
-
-    btn.disabled = true;
-    btn.textContent = "جارٍ الدخول...";
-    status.textContent = "";
-    sessionStorage.setItem("login_source", "gate");
-
-    try {
-        if (!supabaseClient) throw new Error("اتصال قاعدة البيانات غير متاح.");
-        const { error } = await supabaseClient.auth.signInWithPassword({
-            email,
-            password,
-            options: { captchaToken }
-        });
-        if (error) throw error;
-    } catch (error) {
-        sessionStorage.removeItem("login_source");
-        status.textContent = authErrorMessage(error);
-        status.style.color = "red";
-        btn.disabled = false;
-        btn.innerHTML = 'دخول <span>←</span>';
-    } finally {
-        resetCaptcha(formEl);
-    }
-});
-
-document.getElementById("gate-forgot-password-link")?.addEventListener("click", (e) => {
-    e.preventDefault();
-    document.getElementById("welcome-gate")?.classList.add("hidden");
-    sessionStorage.setItem("roba_gate_passed", "true");
-    openAuthDialog();
-});
-
-document.getElementById("gate-register-link")?.addEventListener("click", (e) => {
-    e.preventDefault();
-    document.getElementById("welcome-gate")?.classList.add("hidden");
-    sessionStorage.setItem("roba_gate_passed", "true");
-    openAuthDialog();
-    setClientAuthMode("register");
-});
-
-// =========================================
-// 2. مراقبة تسجيل الدخول (Success Messages & Admin)
-// =========================================
+// ========== Auth state monitor ==========
 async function updateAdminButton(user) {
     const adminBtn = document.getElementById("nav-admin-btn");
     if (!adminBtn) return false;
-    if (!user || !supabaseClient) {
-        adminBtn.style.display = "none";
-        return false;
-    }
+    if (!user || !supabaseClient) { adminBtn.style.display = "none"; return false; }
     try {
         const { data, error } = await supabaseClient
-            .from("client_profiles")
-            .select("role")
-            .eq("id", user.id)
-            .single();
+            .from("client_profiles").select("role").eq("id", user.id).single();
         const isAdmin = !error && data?.role === "admin";
         adminBtn.style.display = isAdmin ? "inline-block" : "none";
         return isAdmin;
-    } catch {
-        adminBtn.style.display = "none";
-        return false;
-    }
+    } catch { adminBtn.style.display = "none"; return false; }
 }
 
 if (supabaseClient) {
@@ -171,28 +95,18 @@ if (supabaseClient) {
             window.location.replace(`reset-password.html${window.location.search}${window.location.hash}`);
             return;
         }
-
         if (["INITIAL_SESSION", "SIGNED_IN", "SIGNED_OUT", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event)) {
             setTimeout(() => setClientSession(session), 0);
         }
-
         if (event === "SIGNED_IN" && session?.user) {
             localStorage.setItem("roba_logged_in", "true");
-
             setTimeout(async () => {
                 const userName = session.user.user_metadata?.full_name || session.user.email?.split("@")[0] || "عميلنا العزيز";
                 const greeting = `أهلاً بك يا ${userName}`;
                 const loginSource = sessionStorage.getItem("login_source");
                 const gate = document.getElementById("welcome-gate");
-                const gateBtn = document.getElementById("gate-submit-btn");
                 const inSiteDialog = document.getElementById("in-site-success-dialog");
                 const adminChoiceDialog = document.getElementById("admin-choice-dialog");
-
-                if (gateBtn) {
-                    gateBtn.disabled = false;
-                    gateBtn.innerHTML = 'دخول <span>←</span>';
-                }
-
                 const isAdmin = await updateAdminButton(session.user);
 
                 if (isAdmin && loginSource && adminChoiceDialog) {
@@ -205,12 +119,13 @@ if (supabaseClient) {
                     sessionStorage.removeItem("login_source");
                     return;
                 }
-
                 if (loginSource === "gate" && gate) {
                     const gateSuccessName = document.getElementById("gate-success-name");
                     if (gateSuccessName) gateSuccessName.textContent = greeting;
-                    document.getElementById("gate-login-view")?.classList.remove("active");
+                    if (clientAuthDialog?.open) clientAuthDialog.close();
+                    document.getElementById("gate-welcome-view")?.classList.remove("active");
                     document.getElementById("gate-success-view")?.classList.add("active");
+                    gate.classList.remove("hidden");
                     setTimeout(() => {
                         gate.classList.add("hidden");
                         sessionStorage.removeItem("login_source");
@@ -222,13 +137,12 @@ if (supabaseClient) {
                     if (inSiteName) inSiteName.textContent = `${greeting} في رُبى`;
                     if (!inSiteDialog.open) inSiteDialog.showModal();
                     sessionStorage.removeItem("login_source");
-                    setTimeout(() => {
-                        if (inSiteDialog.open) inSiteDialog.close();
-                    }, 2000);
+                    setTimeout(() => { if (inSiteDialog.open) inSiteDialog.close(); }, 2000);
+                } else if (loginSource) {
+                    sessionStorage.removeItem("login_source");
                 }
             }, 0);
         }
-
         if (event === "SIGNED_OUT") {
             localStorage.removeItem("roba_logged_in");
             sessionStorage.removeItem("roba_gate_passed");
@@ -239,47 +153,104 @@ if (supabaseClient) {
     });
 }
 
-document.getElementById("admin-choice-admin")?.addEventListener("click", () => {
-    window.location.href = "admin.html";
-});
+document.getElementById("admin-choice-admin")?.addEventListener("click", () => { window.location.href = "admin.html"; });
 document.getElementById("admin-choice-user")?.addEventListener("click", () => {
     document.getElementById("admin-choice-dialog")?.close();
 });
 
-// =========================================
-// باقي الكود (المشروعات، الفورم، الدردشة، الحساب)
-// =========================================
-function openEmailDraft(subject, body) { window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`; }
-function createRequestId() { if (crypto.randomUUID) return crypto.randomUUID(); return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (char) => { const random = Math.random() * 16 | 0; return (char === "x" ? random : (random & 0x3 | 0x8)).toString(16); }); }
+// ========== Utilities ==========
+function openEmailDraft(subject, body) {
+    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+function createRequestId() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (char) => {
+        const random = Math.random() * 16 | 0;
+        return (char === "x" ? random : (random & 0x3 | 0x8)).toString(16);
+    });
+}
 function captchaFor(formElement) { return formElement.querySelector("[data-turnstile]")?.dataset.token ?? ""; }
-function resetCaptcha(formElement) { const slot = formElement.querySelector("[data-turnstile]"); if (!slot) return; delete slot.dataset.token; if (slot.dataset.widgetId && window.turnstile) window.turnstile.reset(slot.dataset.widgetId); }
+function resetCaptcha(formElement) {
+    const slot = formElement.querySelector("[data-turnstile]");
+    if (!slot) return;
+    delete slot.dataset.token;
+    if (slot.dataset.widgetId && window.turnstile) window.turnstile.reset(slot.dataset.widgetId);
+}
+function textNode(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text != null) el.textContent = text;
+    return el;
+}
 
+// ========== submitRequest ==========
 async function submitRequest(formElement, payload, fallbackSubject, fallbackBody) {
-    if (!supabaseUrl && !publishableKey) { openEmailDraft(fallbackSubject, fallbackBody); return { transport: "email" }; }
+    if (!supabaseUrl && !publishableKey) {
+        openEmailDraft(fallbackSubject, fallbackBody);
+        return { transport: "email" };
+    }
     if (!supabaseUrl || !publishableKey || !supabaseClient) throw new Error("backend_configuration_missing");
-    const captchaToken = captchaFor(formElement); if (!captchaToken) throw new Error("captcha_required");
+    const siteKey = backendConfig.turnstileSiteKey;
+    const captchaToken = captchaFor(formElement);
+    if (siteKey && !captchaToken) throw new Error("captcha_required");
     const { data: { session } } = await supabaseClient.auth.getSession();
     const headers = { apikey: publishableKey, "Content-Type": "application/json" };
     if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`;
     const requestBody = JSON.stringify({ ...payload, website: formElement.elements.website?.value ?? "", captcha_token: captchaToken });
-    if (formElement.dataset.requestFingerprint !== JSON.stringify(payload)) { formElement.dataset.requestId = createRequestId(); formElement.dataset.requestFingerprint = JSON.stringify(payload); }
+    if (formElement.dataset.requestFingerprint !== JSON.stringify(payload)) {
+        formElement.dataset.requestId = createRequestId();
+        formElement.dataset.requestFingerprint = JSON.stringify(payload);
+    }
     headers["X-Request-ID"] = formElement.dataset.requestId;
     let response;
     try {
-        response = await fetch(`${supabaseUrl}/functions/v1/submit-request`, { method: "POST", headers, body: requestBody, signal: AbortSignal.timeout(12_000) });
+        response = await fetch(`${supabaseUrl}/functions/v1/submit-request`, {
+            method: "POST", headers, body: requestBody, signal: AbortSignal.timeout(12_000)
+        });
     } catch (error) { resetCaptcha(formElement); throw error; }
     const result = await response.json().catch(() => ({}));
     if (!response.ok) { resetCaptcha(formElement); throw new Error(result.error ?? "request_failed"); }
-    delete formElement.dataset.requestId; delete formElement.dataset.requestFingerprint; resetCaptcha(formElement);
+    delete formElement.dataset.requestId;
+    delete formElement.dataset.requestFingerprint;
+    resetCaptcha(formElement);
     return { transport: "api", ...result };
 }
 
 const dataProvider = {
-    createAppointment: (formElement, appointment) => submitRequest(formElement, { type: "appointment", name: appointment.name, phone: appointment.phone, appointment_type: appointment.type, preferred_at: appointment.preferredAt, project: appointment.project }, "طلب موعد عقاري | رُبى", [`الاسم: ${appointment.name}`, `الهاتف: ${appointment.phone}`, `نوع الموعد: ${appointment.typeLabel}`, `التاريخ والوقت المفضل: ${appointment.preferredLabel}`, `المشروع: ${appointment.projectLabel || "غير محدد"}`].join("\n")),
-    sendMessage: (formElement, message) => submitRequest(formElement, { type: "support", name: message.name, phone: message.phone, message: message.text }, "استفسار عقاري | رُبى", [`الاسم: ${message.name}`, `الهاتف: ${message.phone}`, `الاستفسار: ${message.text}`].join("\n")),
-    sendContactRequest: (formElement, request) => submitRequest(formElement, { type: "contact", name: request.name, phone: request.phone, project: request.project }, "طلب تواصل | رُبى", [`الاسم: ${request.name}`, `الهاتف: ${request.phone}`, `المشروع: ${request.projectLabel || "غير محدد"}`].join("\n")),
+    createAppointment: (formElement, appointment) => submitRequest(formElement, {
+        type: "appointment", name: appointment.name, phone: appointment.phone,
+        appointment_type: appointment.type, preferred_at: appointment.preferredAt, project: appointment.project
+    }, "طلب موعد عقاري | رُبى", [`الاسم: ${appointment.name}`, `الهاتف: ${appointment.phone}`, `نوع الموعد: ${appointment.typeLabel}`, `التاريخ والوقت المفضل: ${appointment.preferredLabel}`, `المشروع: ${appointment.projectLabel || "غير محدد"}`].join("\n")),
+    sendMessage: (formElement, message) => submitRequest(formElement, {
+        type: "support", name: message.name, phone: message.phone, message: message.text
+    }, "استفسار عقاري | رُبى", [`الاسم: ${message.name}`, `الهاتف: ${message.phone}`, `الاستفسار: ${message.text}`].join("\n")),
+    sendContactRequest: (formElement, request) => submitRequest(formElement, {
+        type: "contact", name: request.name, phone: request.phone, project: request.project
+    }, "طلب تواصل | رُبى", [`الاسم: ${request.name}`, `الهاتف: ${request.phone}`, `المشروع: ${request.projectLabel || "غير محدد"}`].join("\n")),
+    submitProjectAction: (formElement, data) => {
+        const projectLabel = data.projectName || "غير محدد";
+        const amountLabel = data.amount || "";
+        if (data.intent === "investment") {
+            return submitRequest(formElement, {
+                type: "contact", name: data.name, phone: data.phone, project: data.projectId
+            }, `طلب استثمار | ${projectLabel}`, [
+                `الاسم: ${data.name}`, `الهاتف: ${data.phone}`, `المشروع: ${projectLabel}`,
+                amountLabel ? `المبلغ المتوقع: ${amountLabel}` : ""
+            ].filter(Boolean).join("\n"));
+        }
+        const preferred = new Date();
+        preferred.setDate(preferred.getDate() + 1);
+        preferred.setHours(10, 0, 0, 0);
+        return submitRequest(formElement, {
+            type: "appointment", name: data.name, phone: data.phone,
+            appointment_type: "site_visit", preferred_at: preferred.toISOString(), project: data.projectId
+        }, `طلب حجز | ${projectLabel}`, [
+            `الاسم: ${data.name}`, `الهاتف: ${data.phone}`, `المشروع: ${projectLabel}`, `نوع الطلب: حجز وحدة`
+        ].join("\n"));
+    },
 };
 
+// ========== Turnstile ==========
 function renderTurnstileSlot(slot) {
     const siteKey = backendConfig.turnstileSiteKey;
     const formElement = slot.closest("form");
@@ -292,15 +263,17 @@ function renderTurnstileSlot(slot) {
         "error-callback": (errorCode) => {
             delete slot.dataset.token;
             slot.dataset.failed = "1";
-            const status = formElement.querySelector("#client-login-status, #gate-login-status, .appointment-message, .form-message, .chat-action-note, .project-action-message");
-            if (status && !status.textContent.trim()) status.textContent = String(errorCode) === "110200" ? "تعذر تشغيل التحقق الأمني على هذا العنوان. أضف النطاق في إعدادات Cloudflare Turnstile." : "تعذر تشغيل التحقق الأمني. حدّث الصفحة وحاول مرة أخرى.";
+            const status = formElement.querySelector("#client-login-status, .appointment-message, .form-message, .chat-action-note, .project-action-message");
+            if (status && !status.textContent.trim()) {
+                status.textContent = String(errorCode) === "110200"
+                    ? "تعذر تشغيل التحقق الأمني على هذا العنوان. أضف النطاق في إعدادات Cloudflare Turnstile."
+                    : "تعذر تشغيل التحقق الأمني. حدّث الصفحة وحاول مرة أخرى.";
+            }
         },
     });
     slot.dataset.widgetId = widgetId;
 }
-
 function renderVisibleTurnstiles() { document.querySelectorAll("[data-turnstile]").forEach(renderTurnstileSlot); }
-
 function initializeTurnstile() {
     const siteKey = backendConfig.turnstileSiteKey;
     if (!siteKey || !supabaseClient || !document.querySelector("[data-turnstile]")) return;
@@ -314,394 +287,709 @@ function initializeTurnstile() {
     document.head.append(script);
 }
 
+// ========== Project helpers ==========
 function addProjectOptions(projects) {
     document.querySelectorAll('select[name="project"]').forEach((select) => {
-        const first = select.querySelector("option"); select.replaceChildren(); if (first) select.append(first);
-        projects.forEach((project) => { if (!/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(project.id))) return; const option = document.createElement("option"); option.value = project.id; option.textContent = project.name; select.append(option); });
+        const first = select.querySelector("option");
+        select.replaceChildren();
+        if (first) select.append(first);
+        projects.forEach((project) => {
+            if (!/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(project.id))) return;
+            const option = document.createElement("option");
+            option.value = project.id;
+            option.textContent = project.name;
+            select.append(option);
+        });
     });
 }
-
-function addSkeletons(container, count, className) { if (!container) return; container.replaceChildren(...Array.from({ length: count }, () => { const skeleton = document.createElement("div"); skeleton.className = `loading-skeleton ${className}`; skeleton.setAttribute("aria-hidden", "true"); return skeleton; })); container.setAttribute("aria-busy", "true"); }
-function clearSkeletons(container) { if (!container) return; container.removeAttribute("aria-busy"); container.querySelectorAll(":scope > .loading-skeleton").forEach((item) => item.remove()); }
-function withTimeout(promise, milliseconds = 12000) { let timer; return Promise.race([promise, new Promise((_, reject) => { timer = window.setTimeout(() => reject(new Error("request_timeout")), milliseconds); })]).finally(() => window.clearTimeout(timer)); }
-
+function addSkeletons(container, count, className) {
+    if (!container) return;
+    container.replaceChildren(...Array.from({ length: count }, () => {
+        const skeleton = document.createElement("div");
+        skeleton.className = `loading-skeleton ${className}`;
+        skeleton.setAttribute("aria-hidden", "true");
+        return skeleton;
+    }));
+    container.setAttribute("aria-busy", "true");
+}
+function clearSkeletons(container) {
+    if (!container) return;
+    container.removeAttribute("aria-busy");
+    container.querySelectorAll(":scope > .loading-skeleton").forEach((item) => item.remove());
+}
+function withTimeout(promise, milliseconds = 12000) {
+    let timer;
+    return Promise.race([
+        promise,
+        new Promise((_, reject) => { timer = window.setTimeout(() => reject(new Error("request_timeout")), milliseconds); })
+    ]).finally(() => window.clearTimeout(timer));
+}
 const money = (value) => `${Number(value).toLocaleString("ar-EG")} ج.م`;
 const monthYear = (value) => new Date(value).toLocaleDateString("ar-EG", { month: "long", year: "numeric" });
 const projectDialog = document.querySelector("#project-dialog");
 const projectActionForm = document.querySelector("#project-action-form");
-let activeProject = null; let projectIntent = "booking";
+let activeProject = null;
+let projectIntent = "booking";
 
-function projectMedia(project) { const items = Array.isArray(project.media) ? project.media.filter((item) => item && item.url && (item.type === "video" || item.type === "image")) : []; if (items.length) return items; if (project.cover_image_url) return [{ type: "image", url: project.cover_image_url }]; return []; }
-
+function projectMedia(project) {
+    const items = Array.isArray(project.media)
+        ? project.media.filter((item) => item && item.url && (item.type === "video" || item.type === "image"))
+        : [];
+    if (items.length) return items;
+    if (project.cover_image_url) return [{ type: "image", url: project.cover_image_url }];
+    return [];
+}
 function buildGalleryButton(project, media) {
     const button = document.createElement("button");
-    button.type = "button"; button.className = "project-gallery-btn"; button.setAttribute("aria-label", `شاهد صور وفيديوهات ${project.name}`);
+    button.type = "button";
+    button.className = "project-gallery-btn";
+    button.setAttribute("aria-label", `شاهد صور وفيديوهات ${project.name}`);
     const hasVideo = media.some((item) => item.type === "video");
     button.append(textNode("span", "project-gallery-icon", hasVideo ? "▶" : "⌗"), textNode("span", "", String(media.length)));
-    button.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); openGallery(project); });
+    button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        openGallery(project);
+    });
     return button;
 }
-
 function renderProjectCard(project, index) {
-    const card = document.createElement("article"); card.className = "project-card reveal";
-    const imageWrap = document.createElement("div"); imageWrap.className = "project-image-wrap";
-    const link = document.createElement("a"); link.className = `project-image project-live-${(index % 4) + 1}`; link.href = "#projects"; link.setAttribute("aria-label", `عرض تفاصيل ${project.name}`);
-    link.addEventListener("click", (event) => { event.preventDefault(); openProjectDialog(project, index); });
+    const card = document.createElement("article");
+    card.className = "project-card reveal";
+    const imageWrap = document.createElement("div");
+    imageWrap.className = "project-image-wrap";
+    const link = document.createElement("a");
+    link.className = `project-image project-live-${(index % 4) + 1}`;
+    link.href = "#";
+    link.setAttribute("role", "button");
+    link.setAttribute("aria-label", `تفاصيل ${project.name}`);
     if (project.cover_image_url) {
-        try {
-            const imageUrl = new URL(project.cover_image_url);
-            if (imageUrl.protocol === "https:") { const image = document.createElement("img"); image.src = imageUrl.href; image.alt = ""; image.loading = "lazy"; link.append(image); }
-        } catch { }
+        const img = document.createElement("img");
+        img.src = project.cover_image_url;
+        img.alt = project.name || "مشروع";
+        img.loading = "lazy";
+        link.append(img);
     }
-    const arrow = document.createElement("span"); arrow.className = "project-arrow"; arrow.textContent = "↖"; link.append(arrow);
+    link.append(textNode("span", "project-arrow", "↖"));
     if (project.status) link.append(textNode("span", "project-status-badge", project.status));
+    link.addEventListener("click", (event) => {
+        event.preventDefault();
+        openProjectDialog(project);
+    });
     imageWrap.append(link);
-    const media = projectMedia(project); if (media.length) imageWrap.append(buildGalleryButton(project, media));
-    const meta = document.createElement("div"); meta.className = "project-meta"; meta.append(textNode("span", "", project.city || "مشروعات رُبى"), textNode("span", "", project.category || "سكني"));
-    const title = textNode("h3", "", project.name); const summary = textNode("p", "", project.summary || "تعرّف على تفاصيل المشروع وتواصل مع فريق رُبى.");
-    card.append(imageWrap, meta, title, summary);
-    if (project.progress != null) {
-        const line = document.createElement("div"); line.className = "project-card-progress";
-        const head = document.createElement("div"); head.className = "roba-progress-line"; head.append(textNode("span", "", "نسبة الإنشاءات"), textNode("b", "", `${project.progress}%`));
-        const bar = document.createElement("progress"); bar.className = "roba-progress"; bar.max = 100; bar.value = project.progress; bar.setAttribute("aria-label", `نسبة تنفيذ ${project.name}`);
-        line.append(head, bar);
-        if (project.delivery) line.append(textNode("small", "", `التسليم المتوقع: ${monthYear(project.delivery)}`));
-        card.append(line);
-    }
-    const open = textNode("button", "project-open", "عرض التفاصيل والحجز ←"); open.type = "button"; open.addEventListener("click", () => openProjectDialog(project, index));
-    card.append(open);
+    const media = projectMedia(project);
+    if (media.length > 1) imageWrap.append(buildGalleryButton(project, media));
+    const meta = document.createElement("div");
+    meta.className = "project-meta";
+    meta.append(textNode("span", "", project.city || "مشروعات رُبى"));
+    meta.append(textNode("span", "", project.category || "سكني"));
+    const title = textNode("h3", "", project.name || "مشروع");
+    const summary = textNode("p", "", project.summary || "تعرّف على تفاصيل المشروع وتواصل مع فريق رُبى.");
+    const openBtn = document.createElement("button");
+    openBtn.type = "button";
+    openBtn.className = "project-open";
+    openBtn.textContent = "طلب تفاصيل وحجز ←";
+    openBtn.addEventListener("click", () => openProjectDialog(project));
+    card.append(imageWrap, meta, title, summary, openBtn);
     return card;
 }
 
-function setProjectIntent(intent) {
-    projectIntent = intent; const investing = intent === "investment";
-    document.querySelectorAll("[data-intent]").forEach((tab) => tab.setAttribute("aria-pressed", String(tab.dataset.intent === intent)));
-    const amount = document.querySelector("#project-amount-field"); if (amount) amount.hidden = !investing;
-    const submit = document.querySelector("#project-action-submit"); if (submit) submit.innerHTML = investing ? "أرسل طلب الاستثمار <span>←</span>" : "أرسل طلب الحجز <span>←</span>";
-    const hint = document.querySelector("#project-action-hint"); const p = activeProject ?? {};
-    if (hint) hint.textContent = investing ? (p.expectedReturn ? `عائد متوقع ${p.expectedReturn}، وأقل مبلغ للاستثمار ${money(p.minInvestment)}.` : "اترك بياناتك وسيعرض عليك الفريق فرص الاستثمار المتاحة.") : (p.priceFrom ? `أسعار الوحدات تبدأ من ${money(p.priceFrom)}، بمقدم ${p.downPayment} وتقسيط حتى ${p.installmentYears} سنوات.` : "اترك بياناتك وسيتواصل معك الفريق لعرض الوحدات المتاحة.");
-}
-
-function openProjectDialog(project, index = 0) {
-    if (!projectDialog) return; activeProject = project;
-    const cover = document.querySelector("#project-dialog-cover"); cover.className = `project-dialog-cover project-live-${(index % 4) + 1}`; cover.replaceChildren();
-    if (project.cover_image_url) {
-        try { const imageUrl = new URL(project.cover_image_url); if (imageUrl.protocol === "https:") { const image = document.createElement("img"); image.src = imageUrl.href; image.alt = ""; cover.append(image); } } catch { }
-    }
-    const dialogMedia = projectMedia(project); if (dialogMedia.length) cover.append(buildGalleryButton(project, dialogMedia));
-    document.querySelector("#project-dialog-meta").textContent = [project.city, project.category].filter(Boolean).join("، ");
-    document.querySelector("#project-dialog-title").textContent = project.name;
-    document.querySelector("#project-dialog-summary").textContent = project.summary || "تواصل مع فريق رُبى لمعرفة تفاصيل المشروع.";
-    const data = document.querySelector("#project-dialog-data"); data.hidden = project.progress == null;
-    if (project.progress != null) {
-        document.querySelector("#project-dialog-percent").textContent = `${project.progress}%`;
-        document.querySelector("#project-dialog-progress").value = project.progress;
-        const facts = [["حالة المشروع", project.status], ["التسليم المتوقع", project.delivery && monthYear(project.delivery)], ["نوع الوحدات", project.units], ["المساحات", project.area], ["أسعار تبدأ من", project.priceFrom && money(project.priceFrom)], ["المقدم", project.downPayment], ["التقسيط", project.installmentYears && `حتى ${project.installmentYears} سنوات`], ["عائد الاستثمار المتوقع", project.expectedReturn]].filter(([, value]) => value);
-        document.querySelector("#project-dialog-facts").replaceChildren(...facts.map(([label, value]) => { const row = document.createElement("div"); row.append(textNode("dt", "", label), textNode("dd", "", value)); return row; }));
-        const states = { completed: "مكتمل", in_progress: "قيد التنفيذ", upcoming: "قادم" };
-        document.querySelector("#project-dialog-milestones").replaceChildren(...(project.milestones ?? []).map((step) => { const item = document.createElement("li"); item.append(textNode("span", "", step.title), textNode("small", "", `${states[step.state] ?? ""} ${step.progress}%`)); return item; }));
-        document.querySelector("#project-dialog-note").hidden = !project.demo;
-    }
-    projectActionForm?.reset(); const message = projectActionForm?.querySelector(".project-action-message"); if (message) message.textContent = "";
-    setProjectIntent("booking"); projectDialog.showModal();
-}
-
-document.querySelectorAll("[data-intent]").forEach((tab) => tab.addEventListener("click", () => setProjectIntent(tab.dataset.intent)));
-document.querySelector(".project-dialog-close")?.addEventListener("click", () => projectDialog?.close());
-projectDialog?.addEventListener("click", (event) => { if (event.target === projectDialog) projectDialog.close(); });
-projectActionForm?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const request = Object.fromEntries(new FormData(projectActionForm).entries());
-    const investing = projectIntent === "investment";
-    const text = `${investing ? "طلب استثمار" : "طلب حجز وحدة"} في مشروع ${activeProject?.name ?? ""}${investing && request.amount ? ` — المبلغ المتوقع: ${request.amount}` : ""}`;
-    const status = projectActionForm.querySelector(".project-action-message"); const submit = document.querySelector("#project-action-submit");
-    if (status) status.textContent = "جارٍ إرسال طلبك..."; submit.disabled = true;
-    try {
-        const result = await dataProvider.sendMessage(projectActionForm, { name: request.name, phone: request.phone, text });
-        if (status) status.textContent = result.transport === "email" ? "ستفتح مسودة بريد لإكمال الإرسال." : "وصل طلبك. سيتواصل معك فريق رُبى قريبًا.";
-        if (result.transport === "api") projectActionForm.reset();
-    } catch (error) { if (status) status.textContent = requestErrorMessage(error); } finally { submit.disabled = false; }
-});
-
-const galleryDialog = document.querySelector("#gallery-dialog"); const galleryTrack = document.querySelector("#gallery-track"); const galleryDots = document.querySelector("#gallery-dots"); const galleryTitle = document.querySelector("#gallery-dialog-title"); let galleryItems = [];
-
-function renderGalleryDots(count, activeIndex) { if (!galleryDots) return; galleryDots.replaceChildren(...Array.from({ length: count }, (_, index) => { const dot = document.createElement("button"); dot.type = "button"; dot.className = "gallery-dot"; dot.setAttribute("aria-label", `الانتقال إلى الوسائط ${index + 1}`); dot.setAttribute("aria-current", String(index === activeIndex)); dot.addEventListener("click", () => scrollGalleryTo(index)); return dot; })); }
-function scrollGalleryTo(index) { const item = galleryTrack?.children[Math.max(0, Math.min(index, galleryItems.length - 1))]; item?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); }
-function currentGalleryIndex() { const dots = [...(galleryDots?.querySelectorAll(".gallery-dot") ?? [])]; const active = dots.findIndex((dot) => dot.getAttribute("aria-current") === "true"); return active === -1 ? 0 : active; }
-
-function openGallery(project) {
-    if (!galleryDialog || !galleryTrack) return; galleryItems = projectMedia(project); if (!galleryItems.length) return;
-    if (galleryTitle) galleryTitle.textContent = `صور وفيديوهات ${project.name}`;
-    galleryTrack.replaceChildren(...galleryItems.map((item) => {
-        const box = document.createElement("div"); box.className = "gallery-item";
-        try {
-            const mediaUrl = new URL(item.url); if (mediaUrl.protocol !== "https:") return box;
-            if (item.type === "video") { const video = document.createElement("video"); video.src = mediaUrl.href; video.controls = true; video.playsInline = true; video.preload = "metadata"; if (item.poster) { try { video.poster = new URL(item.poster).href; } catch { } } box.append(video); }
-            else { const image = document.createElement("img"); image.src = mediaUrl.href; image.alt = ""; image.loading = "lazy"; box.append(image); }
-        } catch { } return box;
-    }));
-    renderGalleryDots(galleryItems.length, 0); const multi = galleryItems.length > 1;
-    galleryDialog.querySelectorAll(".gallery-nav").forEach((button) => { button.hidden = !multi; });
-    if (galleryDots) galleryDots.hidden = !multi;
-    galleryDialog.showModal(); requestAnimationFrame(() => scrollGalleryTo(0));
-}
-
-galleryTrack?.addEventListener("scroll", () => {
-    if (!galleryTrack.children.length) return;
-    const trackRect = galleryTrack.getBoundingClientRect(); const trackCenter = trackRect.left + trackRect.width / 2;
-    let closest = 0; let closestDistance = Infinity;
-    [...galleryTrack.children].forEach((child, index) => { const rect = child.getBoundingClientRect(); const distance = Math.abs((rect.left + rect.width / 2) - trackCenter); if (distance < closestDistance) { closestDistance = distance; closest = index; } });
-    galleryDots?.querySelectorAll(".gallery-dot").forEach((dot, index) => dot.setAttribute("aria-current", String(index === closest)));
-});
-
-document.querySelector(".gallery-prev")?.addEventListener("click", () => scrollGalleryTo(currentGalleryIndex() - 1));
-document.querySelector(".gallery-next")?.addEventListener("click", () => scrollGalleryTo(currentGalleryIndex() + 1));
-document.querySelector(".gallery-dialog-close")?.addEventListener("click", () => galleryDialog?.close());
-galleryDialog?.addEventListener("click", (event) => { if (event.target === galleryDialog) galleryDialog.close(); });
-galleryDialog?.addEventListener("close", () => { galleryTrack?.querySelectorAll("video").forEach((video) => video.pause()); });
-
-function showProjects(grid, emptyState, projects) { grid.replaceChildren(...projects.map(renderProjectCard)); emptyState.hidden = true; grid.querySelectorAll(".reveal").forEach((item, index) => { item.style.setProperty("--reveal-delay", `${Math.min(index, 3) * 70}ms`); requestAnimationFrame(() => item.classList.add("visible")); }); }
-
 async function loadPublishedProjects() {
-    const grid = document.querySelector("#project-grid"); const emptyState = document.querySelector("#projects-empty");
-    if (!grid || !emptyState) return; addSkeletons(grid, 3, "project-skeleton"); emptyState.hidden = true;
+    const grid = document.querySelector("#project-grid");
+    const empty = document.querySelector("#projects-empty");
+    if (!grid) return;
+    addSkeletons(grid, 3, "project-skeleton");
     let projects = [];
-    try {
-        if (!supabaseClient) throw new Error("backend_unavailable");
-        let result = await withTimeout(supabaseClient.from("projects").select("id,name,city,category,summary,cover_image_url,media,display_order").eq("is_published", true).order("display_order", { ascending: true }).limit(12));
-        if (result.error) { result = await withTimeout(supabaseClient.from("projects").select("id,name,city,category,summary,cover_image_url,display_order").eq("is_published", true).order("display_order", { ascending: true }).limit(12)); }
-        if (result.error) throw result.error;
-        projects = result.data ?? [];
-    } catch { projects = []; }
+    if (supabaseClient) {
+        try {
+            const { data } = await withTimeout(supabaseClient
+                .from("projects")
+                .select("id,name,city,category,summary,cover_image_url,progress,status,delivery,display_order")
+                .eq("is_published", true)
+                .order("display_order", { ascending: true }));
+            projects = data ?? [];
+        } catch { projects = []; }
+    }
+    const list = projects.length ? projects : (window.ROBA_DEMO_PROJECTS ?? []);
     clearSkeletons(grid);
-    const list = projects.length ? projects : (window.ROBA_DEMO_PROJECTS ?? []).slice(0, 4);
+    grid.replaceChildren();
+    if (!list.length) { if (empty) empty.hidden = false; return; }
+    if (empty) empty.hidden = true;
+    list.forEach((project, i) => grid.append(renderProjectCard(project, i)));
     addProjectOptions(list);
-    if (!list.length) { grid.replaceChildren(); emptyState.hidden = false; return; }
-    showProjects(grid, emptyState, list);
+    requestAnimationFrame(() => {
+        grid.querySelectorAll(".reveal").forEach((el) => el.classList.add("visible"));
+    });
 }
 
-function textNode(tagName, className, text) { const element = document.createElement(tagName); if (className) element.className = className; element.textContent = text ?? ""; return element; }
+// ========== Project Dialog ==========
+function openProjectDialog(project) {
+    if (!projectDialog) return;
+    activeProject = project;
+    projectIntent = "booking";
+    const cover = document.getElementById("project-dialog-cover");
+    const meta = document.getElementById("project-dialog-meta");
+    const title = document.getElementById("project-dialog-title");
+    const summary = document.getElementById("project-dialog-summary");
+    const dataBlock = document.getElementById("project-dialog-data");
+    const percent = document.getElementById("project-dialog-percent");
+    const progressBar = document.getElementById("project-dialog-progress");
+    const facts = document.getElementById("project-dialog-facts");
+    const milestones = document.getElementById("project-dialog-milestones");
+    const note = document.getElementById("project-dialog-note");
 
-async function loadClientDashboard(user) {
-    const projectEmpty = document.querySelector("#client-project-empty"); const projectList = document.querySelector("#client-project-list");
-    const docEmpty = document.querySelector("#client-documents-empty"); const docList = document.querySelector("#client-document-list");
-    const appointmentList = document.querySelector("#client-appointment-list"); const projectStatus = document.querySelector("#client-project-status");
-    if (!projectEmpty || !projectList || !docList) return;
-    clearSkeletons(projectList); clearSkeletons(docList); clearSkeletons(appointmentList);
-    if (!supabaseClient || !user) { projectEmpty.hidden = false; projectList.hidden = true; projectList.replaceChildren(); if (docEmpty) docEmpty.hidden = false; docList.replaceChildren(); appointmentList?.replaceChildren(); return; }
-    addSkeletons(projectList, 2, "dashboard-skeleton"); projectEmpty.hidden = true;
-    try {
-        const [projectsResult, appointmentsResult] = await withTimeout(Promise.all([
-            supabaseClient.from("project_access").select("project_id,projects(id,name,city,summary,project_milestones(id,title,details,progress,state,planned_date,display_order))").eq("user_id", user.id),
-            supabaseClient.from("appointment_requests").select("id,preferred_at,appointment_type,status,project_interest,project_id").eq("user_id", user.id).order("preferred_at", { ascending: false }).limit(25)
-        ]));
-        clearSkeletons(projectList); projectList.replaceChildren();
-        const projects = projectsResult.error ? [] : projectsResult.data ?? [];
-        projects.forEach((row) => { const project = row.projects; if (!project) return; const card = document.createElement("article"); card.className = "client-project-item"; card.append(textNode("h4", "", project.name), textNode("p", "", project.city || "")); projectList.append(card); });
-        projectList.hidden = projectList.childElementCount === 0; projectEmpty.hidden = projectList.childElementCount > 0;
-        if (projectStatus) projectStatus.textContent = projects.length ? `${projects.length} مشروع مرتبط` : "لا توجد مشروعات مرتبطة";
-
-        if (appointmentList) {
-            appointmentList.replaceChildren();
-            const appts = appointmentsResult.error ? [] : appointmentsResult.data ?? [];
-            const types = { consultation: "استشارة عقارية", site_visit: "زيارة مشروع", follow_up: "متابعة طلب" };
-            const states = { new: "قيد المراجعة", in_progress: "جارٍ التنسيق", confirmed: "مؤكد", closed: "مكتمل", cancelled: "ملغي" };
-            appts.slice(0, 5).forEach((item) => {
-                const row = document.createElement("p");
-                row.className = "portal-muted";
-                row.style.marginTop = "8px";
-                const dt = new Date(item.preferred_at).toLocaleDateString("ar-EG", { dateStyle: "medium", timeStyle: "short" });
-                row.textContent = `${types[item.appointment_type] ?? "موعد"} — ${dt} (${states[item.status] ?? "قيد المتابعة"})`;
-                appointmentList.append(row);
-            });
+    if (cover) {
+        if (project.cover_image_url) {
+            cover.style.backgroundImage = `url("${project.cover_image_url}")`;
+            cover.style.display = "";
+        } else {
+            cover.style.backgroundImage = "";
+            cover.style.display = "none";
         }
-        if (docList) {
-            try {
-                const { data: docs } = await supabaseClient
-                    .from("project_documents")
-                    .select("id,title,url,file_path,created_at")
-                    .eq("user_id", user.id)
-                    .order("created_at", { ascending: false })
-                    .limit(20);
-                docList.replaceChildren();
-                (docs ?? []).forEach((doc) => {
-                    const row = document.createElement("div"); row.className = "client-document-item";
-                    row.append(textNode("span", "", doc.title || "مستند"));
-                    const href = doc.url || doc.file_path;
-                    if (href) {
-                        const link = document.createElement("a");
-                        link.href = href; link.target = "_blank"; link.rel = "noopener"; link.textContent = "فتح المستند";
-                        row.append(link);
-                    }
-                    docList.append(row);
-                });
-                docList.hidden = docList.childElementCount === 0;
-                if (docEmpty) docEmpty.hidden = docList.childElementCount > 0;
-            } catch { if (docEmpty) docEmpty.hidden = false; }
+    }
+    if (meta) meta.textContent = [project.city, project.category].filter(Boolean).join(" · ");
+    if (title) title.textContent = project.name || "تفاصيل المشروع";
+    if (summary) summary.textContent = project.summary || "تعرّف على تفاصيل المشروع وتواصل مع فريق رُبى.";
+
+    const hasData = project.progress != null || project.status || project.delivery || project.units || project.area || project.priceFrom || project.price_from || project.minInvestment || project.min_investment;
+    if (dataBlock) dataBlock.hidden = !hasData;
+
+    if (hasData) {
+        const value = project.progress != null ? Number(project.progress) : null;
+        if (percent) percent.textContent = value != null ? `${value}%` : "—";
+        if (progressBar) { progressBar.max = 100; progressBar.value = value ?? 0; }
+        const factRows = [];
+        if (project.status) factRows.push(["الحالة", project.status]);
+        if (project.delivery) factRows.push(["التسليم المتوقع", monthYear(project.delivery)]);
+        if (project.units) factRows.push(["نوع الوحدات", project.units]);
+        if (project.area) factRows.push(["المساحات", project.area]);
+        const price = project.priceFrom ?? project.price_from;
+        if (price) factRows.push(["السعر يبدأ من", money(price)]);
+        const dp = project.downPayment ?? project.down_payment;
+        if (dp) factRows.push(["المقدم", dp]);
+        const iy = project.installmentYears ?? project.installment_years;
+        if (iy) factRows.push(["سنوات التقسيط", `${iy} سنوات`]);
+        const er = project.expectedReturn ?? project.expected_return;
+        if (er) factRows.push(["العائد المتوقع", er]);
+        const mi = project.minInvestment ?? project.min_investment;
+        if (mi) factRows.push(["أقل مبلغ استثمار", money(mi)]);
+        if (facts) facts.replaceChildren(...factRows.map(([k, v]) => {
+            const row = document.createElement("div");
+            row.append(textNode("dt", "", k), textNode("dd", "", v));
+            return row;
+        }));
+        if (milestones) {
+            const list = Array.isArray(project.milestones) ? project.milestones : [];
+            const states = { completed: "مكتمل", in_progress: "قيد التنفيذ", upcoming: "قادم" };
+            milestones.replaceChildren(...list.map((step) => {
+                const item = document.createElement("li");
+                item.append(textNode("span", "", step.title || ""), textNode("small", "", `${states[step.state] || ""} ${step.progress ?? 0}%`));
+                return item;
+            }));
+            milestones.hidden = list.length === 0;
         }
-    } catch { clearSkeletons(projectList); projectEmpty.hidden = false; }
+        if (note) note.hidden = !project.demo;
+    }
+    if (projectActionForm) {
+        projectActionForm.reset();
+        const messageEl = projectActionForm.querySelector(".project-action-message");
+        if (messageEl) messageEl.textContent = "";
+    }
+    updateIntentTabs();
+    if (!projectDialog.open) projectDialog.showModal();
+    setTimeout(renderVisibleTurnstiles, 100);
 }
-
-function setClientSession(session) {
-    const signOutButton = document.querySelector("#client-sign-out"); const status = document.querySelector("#client-account-status");
-    const user = session?.user ?? null; activeClientUserId = user?.id ?? null;
-    const accountLabel = document.querySelector("#nav-client-account-label");
-    if (accountLabel) accountLabel.textContent = user ? "حسابي" : "تسجيل الدخول";
-    if (signOutButton) signOutButton.hidden = !user;
-    document.querySelectorAll("[data-client-only]").forEach((item) => { item.hidden = !user; });
-    document.querySelector(".portal-grid")?.classList.toggle("is-guest", !user);
-    if (status) status.textContent = user ? `أهلًا ${user.user_metadata?.full_name || "بك"} — حسابك متصل.` : "";
-    void updateAdminButton(user);
-    void loadClientDashboard(user);
+function updateIntentTabs() {
+    document.querySelectorAll(".project-action-tabs button").forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.intent === projectIntent));
+    });
+    const amountField = document.getElementById("project-amount-field");
+    if (amountField) amountField.hidden = projectIntent !== "investment";
+    const hint = document.getElementById("project-action-hint");
+    if (hint) hint.textContent = projectIntent === "investment"
+        ? "أدخل بياناتك وسيتواصل الفريق بفرص الاستثمار المناسبة."
+        : "أدخل بياناتك وسيتواصل الفريق لتأكيد الحجز.";
+    const submit = document.getElementById("project-action-submit");
+    if (submit) submit.innerHTML = (projectIntent === "investment" ? "أرسل طلب الاستثمار" : "أرسل طلب الحجز") + ' <span>←</span>';
 }
-
-initializeTurnstile(); void loadPublishedProjects();
-
-function applyLoginHash() {
-    if (window.location.hash === "#login") openAuthDialog("login");
-}
-window.addEventListener("hashchange", applyLoginHash);
-applyLoginHash();
-
-function updateHeader() { header?.classList.toggle("scrolled", window.scrollY > 30); const scrollable = document.documentElement.scrollHeight - window.innerHeight; const progress = scrollable > 0 ? (window.scrollY / scrollable) * 100 : 0; if (scrollProgress) scrollProgress.style.width = `${progress}%`; }
-window.addEventListener("scroll", updateHeader, { passive: true }); window.addEventListener("resize", updateHeader, { passive: true }); updateHeader();
-
-menuToggle?.addEventListener("click", () => { const isOpen = menuToggle.getAttribute("aria-expanded") === "true"; menuToggle.setAttribute("aria-expanded", String(!isOpen)); navigation?.classList.toggle("open", !isOpen); });
-navigation?.querySelectorAll("a, button").forEach((item) => {
-    item.addEventListener("click", () => {
-        menuToggle?.setAttribute("aria-expanded", "false");
-        navigation.classList.remove("open");
+document.querySelectorAll(".project-action-tabs button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+        projectIntent = btn.dataset.intent === "investment" ? "investment" : "booking";
+        updateIntentTabs();
     });
 });
-
-if ("IntersectionObserver" in window) {
-    const revealObserver = new IntersectionObserver((entries, observer) => { entries.forEach((entry) => { if (!entry.isIntersecting) return; entry.target.classList.add("visible"); observer.unobserve(entry.target); }); }, { threshold: 0.12 });
-    document.querySelectorAll(".reveal").forEach((el) => revealObserver.observe(el));
-} else { document.querySelectorAll(".reveal").forEach((el) => el.classList.add("visible")); }
-
-const year = document.querySelector("#year"); if (year) year.textContent = new Date().getFullYear();
-
-form?.addEventListener("submit", async (event) => {
-    event.preventDefault(); const request = Object.fromEntries(new FormData(form).entries());
-    request.projectLabel = form.elements.project.selectedOptions[0]?.textContent ?? "";
-    const message = form.querySelector(".form-message"); if (message) message.textContent = "جارٍ إرسال طلبك...";
+projectActionForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!activeProject) return;
+    const submitBtn = document.getElementById("project-action-submit");
+    const messageEl = projectActionForm.querySelector(".project-action-message");
+    const name = projectActionForm.elements.name.value.trim();
+    const phone = projectActionForm.elements.phone.value.trim();
+    const amount = projectActionForm.elements.amount?.value ?? "";
+    if (!name || !phone) {
+        if (messageEl) { messageEl.textContent = "أدخل الاسم ورقم الهاتف."; messageEl.style.color = "#a3231b"; }
+        return;
+    }
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "جارٍ الإرسال..."; }
+    if (messageEl) messageEl.textContent = "";
     try {
-        const result = await dataProvider.sendContactRequest(form, request);
-        if (message) message.textContent = result.transport === "email" ? "ستفتح مسودة بريد لإكمال إرسال طلبك." : "وصل طلبك إلى فريق رُبى. سيتواصل معك المستشار لمساعدتك.";
-        if (result.transport === "api") form.reset();
-    } catch (error) { if (message) message.textContent = requestErrorMessage(error); }
-});
-
-const appointmentDate = appointmentForm?.querySelector('[name="date"]'); if (appointmentDate) appointmentDate.min = new Date().toISOString().slice(0, 10);
-appointmentForm?.addEventListener("submit", async (event) => {
-    event.preventDefault(); const request = Object.fromEntries(new FormData(appointmentForm).entries());
-    const requestedDate = new Date(`${request.date}T${request.time}:00`); if (!Number.isFinite(requestedDate.getTime())) return;
-    const appointment = { ...request, typeLabel: appointmentForm.elements.type.selectedOptions[0]?.textContent ?? request.type, preferredAt: requestedDate.toISOString(), preferredLabel: `${request.date} ${appointmentForm.elements.time.selectedOptions[0]?.textContent ?? request.time}`, projectLabel: appointmentForm.elements.project.selectedOptions[0]?.textContent ?? "" };
-    const status = appointmentForm.querySelector(".appointment-message"); if (status) status.textContent = "جارٍ إرسال طلب الموعد...";
-    try {
-        const result = await dataProvider.createAppointment(appointmentForm, appointment);
-        if (status) status.textContent = result.transport === "email" ? "ستفتح مسودة بريد لإكمال الطلب." : "استلمنا طلب الموعد. سيتواصل معك الفريق لتأكيده.";
-        if (result.transport === "api") appointmentForm.reset();
-    } catch (error) { if (status) status.textContent = requestErrorMessage(error); }
-});
-
-function requestErrorMessage(error) { const messages = { backend_configuration_missing: "إعداد اتصال الموقع غير مكتمل. تواصل معنا عبر البريد أو الهاتف.", captcha_required: "أكمل خطوة التحقق من فضلك.", captcha_failed: "تعذر التحقق. حدّث الصفحة وحاول مرة أخرى.", rate_limit_exceeded: "وصلت طلبات كثيرة. حاول مرة أخرى لاحقًا.", invalid_phone: "تحقق من رقم الهاتف ثم أعد المحاولة." }; return messages[error?.message] ?? "تعذر إرسال الطلب الآن. حاول مرة أخرى."; }
-
-function setChatOpen(open) { if (!chatPanel || !chatLauncher) return; chatPanel.hidden = !open; chatLauncher.setAttribute("aria-expanded", String(open)); }
-chatLauncher?.addEventListener("click", () => setChatOpen(chatPanel?.hidden));
-document.querySelector(".chat-close")?.addEventListener("click", () => setChatOpen(false));
-chatForm?.addEventListener("submit", async (event) => {
-    event.preventDefault(); const request = Object.fromEntries(new FormData(chatForm).entries()); const text = request.message.trim(); if (!text) return;
-    const status = chatPanel?.querySelector(".chat-action-note"); if (status) status.textContent = "جارٍ إرسال استفسارك...";
-    try {
-        const result = await dataProvider.sendMessage(chatForm, { name: request.name, phone: request.phone, text });
-        if (status) status.textContent = result.transport === "email" ? "ستفتح مسودة بريد لإكمال الإرسال." : "تم إرسال استفسارك إلى فريق رُبى.";
-        if (result.transport === "api") chatForm.reset();
-    } catch (error) { if (status) status.textContent = requestErrorMessage(error); }
-});
-
-function setClientAuthMode(mode) {
-    clientAuthMode = mode; const isRegistering = mode === "register";
-    if (clientRegisterFields) clientRegisterFields.hidden = !isRegistering;
-    const title = document.querySelector("#client-dialog-title"); if (title) title.textContent = isRegistering ? "إنشاء حساب جديد" : "تسجيل الدخول";
-    const submit = document.querySelector("#client-auth-submit"); if (submit) submit.innerHTML = isRegistering ? "إنشاء الحساب <span>←</span>" : "تسجيل الدخول <span>←</span>";
-    if (clientAuthModeToggle) clientAuthModeToggle.textContent = isRegistering ? "لديك حساب؟ سجّل الدخول" : "ليس لديك حساب؟ أنشئ حسابًا جديدًا";
-    const forgot = document.querySelector("#forgot-password-btn"); if (forgot) forgot.hidden = isRegistering;
-    const status = document.querySelector("#client-login-status"); if (status) { status.textContent = ""; status.removeAttribute("style"); }
-}
-
-function openAuthDialog(mode = "login") { setClientAuthMode(mode); if (!clientAuthDialog?.open) clientAuthDialog?.showModal(); requestAnimationFrame(renderVisibleTurnstiles); }
-
-navClientAccount?.addEventListener("click", async () => {
-    const { data } = supabaseClient ? await supabaseClient.auth.getSession() : { data: { session: null } };
-    if (data?.session?.user) { window.location.href = "account.html"; return; }
-    openAuthDialog();
-});
-
-document.querySelector("#client-sign-out")?.addEventListener("click", async () => {
-    if (!supabaseClient) return;
-    const button = document.querySelector("#client-sign-out");
-    if (button) button.disabled = true;
-    try {
-        const { error } = await supabaseClient.auth.signOut();
-        if (error) throw error;
-        localStorage.removeItem("roba_logged_in");
-        sessionStorage.removeItem("roba_gate_passed");
-        sessionStorage.removeItem("login_source");
+        await dataProvider.submitProjectAction(projectActionForm, {
+            intent: projectIntent, name, phone,
+            projectId: activeProject.id, projectName: activeProject.name, amount
+        });
+        if (messageEl) { messageEl.textContent = "تم استلام طلبك، سيتواصل الفريق معك قريبًا."; messageEl.style.color = "#1c6b3a"; }
+        projectActionForm.reset();
+        setTimeout(() => projectDialog?.close(), 1800);
     } catch (error) {
-        const status = document.querySelector("#client-account-status");
-        if (status) status.textContent = error.message || "تعذر تسجيل الخروج. حاول مرة أخرى.";
+        if (messageEl) { messageEl.textContent = requestErrorMessage(error); messageEl.style.color = "#a3231b"; }
     } finally {
-        if (button) button.disabled = false;
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = (projectIntent === "investment" ? "أرسل طلب الاستثمار" : "أرسل طلب الحجز") + ' <span>←</span>';
+        }
+    }
+});
+document.querySelector(".project-dialog-close")?.addEventListener("click", () => projectDialog?.close());
+projectDialog?.addEventListener("click", (e) => { if (e.target === projectDialog) projectDialog.close(); });
+
+// ========== Gallery ==========
+const galleryDialog = document.getElementById("gallery-dialog");
+let galleryState = { items: [], index: 0 };
+function openGallery(project) {
+    if (!galleryDialog) return;
+    galleryState.items = projectMedia(project);
+    galleryState.index = 0;
+    const titleEl = document.getElementById("gallery-dialog-title");
+    if (titleEl) titleEl.textContent = project.name || "معرض المشروع";
+    renderGallery();
+    if (!galleryDialog.open) galleryDialog.showModal();
+}
+function renderGallery() {
+    const track = document.getElementById("gallery-track");
+    const dots = document.getElementById("gallery-dots");
+    if (!track || !dots) return;
+    const items = galleryState.items;
+    if (!items.length) {
+        track.replaceChildren(textNode("div", "gallery-empty", "لا توجد وسائط."));
+        dots.replaceChildren();
+        return;
+    }
+    const current = items[galleryState.index];
+    track.replaceChildren();
+    if (current.type === "video") {
+        const video = document.createElement("video");
+        video.src = current.url;
+        video.controls = true;
+        video.autoplay = true;
+        video.playsInline = true;
+        if (current.poster) video.poster = current.poster;
+        video.className = "gallery-media";
+        track.append(video);
+    } else {
+        const img = document.createElement("img");
+        img.src = current.url;
+        img.alt = "";
+        img.className = "gallery-media";
+        track.append(img);
+    }
+    dots.replaceChildren(...items.map((_, i) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = `gallery-dot${i === galleryState.index ? " active" : ""}`;
+        dot.setAttribute("aria-label", `عرض العنصر ${i + 1}`);
+        dot.addEventListener("click", () => { galleryState.index = i; renderGallery(); });
+        return dot;
+    }));
+}
+document.querySelector(".gallery-prev")?.addEventListener("click", () => {
+    if (!galleryState.items.length) return;
+    galleryState.index = (galleryState.index - 1 + galleryState.items.length) % galleryState.items.length;
+    renderGallery();
+});
+document.querySelector(".gallery-next")?.addEventListener("click", () => {
+    if (!galleryState.items.length) return;
+    galleryState.index = (galleryState.index + 1) % galleryState.items.length;
+    renderGallery();
+});
+document.querySelector(".gallery-dialog-close")?.addEventListener("click", () => galleryDialog?.close());
+galleryDialog?.addEventListener("click", (e) => { if (e.target === galleryDialog) galleryDialog.close(); });
+
+// ========== Client Auth Dialog ==========
+function openAuthDialog(mode = "login") {
+    if (!clientAuthDialog) return;
+    setClientAuthMode(mode);
+    const statusEl = document.getElementById("client-login-status");
+    if (statusEl) { statusEl.textContent = ""; statusEl.style.color = ""; }
+    if (!clientAuthDialog.open) clientAuthDialog.showModal();
+    setTimeout(renderVisibleTurnstiles, 100);
+}
+function setClientAuthMode(mode) {
+    clientAuthMode = mode === "register" ? "register" : "login";
+    const title = document.getElementById("client-dialog-title");
+    const intro = document.getElementById("client-auth-intro");
+    const submit = document.getElementById("client-auth-submit");
+    const toggle = document.getElementById("client-auth-mode-toggle");
+    const forgot = document.getElementById("forgot-password-btn");
+    const registerFields = document.getElementById("client-register-fields");
+    const password = document.getElementById("client-login-password");
+    const nameInput = document.getElementById("client-register-name");
+    const phoneInput = document.getElementById("client-number");
+    if (title) title.textContent = clientAuthMode === "register" ? "إنشاء حساب جديد" : "تسجيل الدخول";
+    if (intro) intro.textContent = clientAuthMode === "register"
+        ? "أنشئ حسابك لمتابعة مشروعاتك ومواعيدك." : "أدخل بريدك الإلكتروني وكلمة المرور.";
+    if (submit) submit.innerHTML = (clientAuthMode === "register" ? "إنشاء الحساب" : "تسجيل الدخول") + ' <span>←</span>';
+    if (toggle) toggle.textContent = clientAuthMode === "register" ? "لديك حساب؟ سجّل الدخول" : "ليس لديك حساب؟ أنشئ حسابًا جديدًا";
+    if (registerFields) registerFields.hidden = clientAuthMode !== "register";
+    if (forgot) forgot.hidden = clientAuthMode === "register";
+    if (password) password.autocomplete = clientAuthMode === "register" ? "new-password" : "current-password";
+    if (nameInput) nameInput.required = clientAuthMode === "register";
+    if (phoneInput) phoneInput.required = clientAuthMode === "register";
+}
+clientAuthModeToggle?.addEventListener("click", () => {
+    setClientAuthMode(clientAuthMode === "login" ? "register" : "login");
+});
+document.getElementById("forgot-password-btn")?.addEventListener("click", async () => {
+    const email = document.getElementById("client-email")?.value.trim();
+    const statusEl = document.getElementById("client-login-status");
+    if (!email) { if (statusEl) { statusEl.textContent = "أدخل بريدك الإلكتروني أولاً."; statusEl.style.color = "#a3231b"; } return; }
+    if (!supabaseClient) return;
+    try {
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password.html` });
+        if (error) throw error;
+        if (statusEl) { statusEl.textContent = "تم إرسال رابط إعادة التعيين إلى بريدك."; statusEl.style.color = "#1c6b3a"; }
+    } catch (error) {
+        if (statusEl) { statusEl.textContent = authErrorMessage(error); statusEl.style.color = "#a3231b"; }
+    }
+});
+document.querySelector("#client-auth-dialog .client-dialog-close")?.addEventListener("click", () => clientAuthDialog?.close());
+clientAuthDialog?.addEventListener("click", (e) => { if (e.target === clientAuthDialog) clientAuthDialog.close(); });
+
+clientLoginForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const statusEl = document.getElementById("client-login-status");
+    const submitBtn = document.getElementById("client-auth-submit");
+    if (!supabaseClient) {
+        if (statusEl) { statusEl.textContent = "الاتصال بقاعدة البيانات غير متاح."; statusEl.style.color = "#a3231b"; }
+        return;
+    }
+    const email = document.getElementById("client-email").value.trim();
+    const password = document.getElementById("client-login-password").value;
+    const captchaToken = captchaFor(clientLoginForm);
+    if (backendConfig.turnstileSiteKey && !captchaToken) {
+        if (statusEl) { statusEl.textContent = "أكمل خطوة التحقق الأمني أولاً."; statusEl.style.color = "#a3231b"; }
+        return;
+    }
+    if (statusEl) { statusEl.textContent = ""; statusEl.style.color = ""; }
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "جارٍ..."; }
+    sessionStorage.setItem("login_source", "site");
+    try {
+        if (clientAuthMode === "register") {
+            const fullName = document.getElementById("client-register-name")?.value.trim();
+            const phone = document.getElementById("client-number")?.value.trim();
+            if (!fullName || fullName.length < 2) throw new Error("الاسم قصير جدًا.");
+            const options = { data: { full_name: fullName, phone } };
+            if (captchaToken) options.captchaToken = captchaToken;
+            const { data, error } = await supabaseClient.auth.signUp({ email, password, options });
+            if (error) throw error;
+            if (!data?.session) {
+                const signInOptions = captchaToken ? { captchaToken } : undefined;
+                const { error: signInError } = await supabaseClient.auth.signInWithPassword({
+                    email, password, ...(signInOptions ? { options: signInOptions } : {})
+                });
+                if (signInError) {
+                    if (statusEl) { statusEl.textContent = "تم إنشاء الحساب. يرجى تأكيد بريدك الإلكتروني."; statusEl.style.color = "#1c6b3a"; }
+                }
+            }
+        } else {
+            const authOptions = {};
+            if (captchaToken) authOptions.captchaToken = captchaToken;
+            const { error } = await supabaseClient.auth.signInWithPassword({ email, password, options: authOptions });
+            if (error) throw error;
+        }
+    } catch (error) {
+        sessionStorage.removeItem("login_source");
+        if (statusEl) { statusEl.textContent = authErrorMessage(error); statusEl.style.color = "#a3231b"; }
+    } finally {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = (clientAuthMode === "register" ? "إنشاء الحساب" : "تسجيل الدخول") + ' <span>←</span>';
+        }
+        resetCaptcha(clientLoginForm);
     }
 });
 
-clientAuthModeToggle?.addEventListener("click", () => setClientAuthMode(clientAuthMode === "login" ? "register" : "login"));
-document.querySelector(".client-dialog-close")?.addEventListener("click", () => clientAuthDialog?.close());
-clientAuthDialog?.addEventListener("click", (event) => { if (event.target === clientAuthDialog) clientAuthDialog.close(); });
-document.querySelector("#auth-success-close")?.addEventListener("click", () => { authSuccessToast.hidden = true; });
+// ========== Client Session ==========
+async function setClientSession(session) {
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => setClientSession(session), { once: true });
+        return;
+    }
+    const user = session?.user ?? null;
+    activeClientUserId = user?.id ?? null;
+    const navLabel = document.getElementById("nav-client-account-label");
+    if (navLabel) {
+        navLabel.textContent = user
+            ? (user.user_metadata?.full_name || user.email?.split("@")[0] || "حسابي")
+            : "تسجيل الدخول";
+    }
+    const statusEl = document.getElementById("client-account-status");
+    if (statusEl) {
+        statusEl.textContent = user
+            ? `مرحبًا ${user.user_metadata?.full_name || user.email?.split("@")[0] || ""}. يمكنك متابعة مشروعاتك ومواعيدك.`
+            : "";
+    }
+    document.querySelectorAll("[data-client-only]").forEach((el) => { el.hidden = !user; });
+    const signOutBtn = document.getElementById("client-sign-out");
+    if (signOutBtn) signOutBtn.hidden = !user;
+    const portalGrid = document.querySelector(".portal-grid");
+    if (portalGrid) portalGrid.classList.toggle("is-guest", !user);
+    if (user) await loadClientDashboard(user);
+    else clearClientDashboard();
+}
 
-clientLoginForm?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const formData = new FormData(clientLoginForm); const email = formData.get("email"); const password = formData.get("password"); const fullName = formData.get("full_name");
-    const status = document.querySelector("#client-login-status"); const submitBtn = document.querySelector("#client-auth-submit"); const captchaToken = captchaFor(clientLoginForm);
-    if (!captchaToken) { if (status) { status.textContent = "أكمل خطوة التحقق الأمني أولاً."; status.style.color = "#ffd9d4"; } return; }
-    if (status) { status.textContent = "جارٍ المعالجة..."; status.style.color = "var(--ink)"; }
-    if (submitBtn) submitBtn.disabled = true;
+async function loadClientDashboard(user) {
+    if (!user || !supabaseClient) return;
     try {
-        if (!supabaseClient) throw new Error("اتصال قاعدة البيانات غير متاح.");
-        if (clientAuthMode === "register") {
-            const phone = formData.get("phone");
-            const { error } = await supabaseClient.auth.signUp({ email, password, options: { data: { full_name: fullName, phone }, captchaToken } });
-            if (error) throw error;
-            if (status) { status.textContent = "تم إنشاء الحساب بنجاح! يمكنك تسجيل الدخول الآن."; status.style.color = "#b8f0cd"; }
-            setClientAuthMode("login");
-        } else {
-            sessionStorage.setItem("login_source", "site");
-            const { error } = await supabaseClient.auth.signInWithPassword({ email, password, options: { captchaToken } });
-            if (error) throw error;
-            if (status) { status.textContent = "تم تسجيل الدخول بنجاح!"; status.style.color = "#b8f0cd"; }
+        const results = await Promise.allSettled([
+            withTimeout(supabaseClient
+                .from("project_access")
+                .select("project_id,projects(id,name,city,summary,progress,status,delivery,project_milestones(title,state,progress))")
+                .eq("user_id", user.id)),
+            withTimeout(supabaseClient
+                .from("appointment_requests")
+                .select("*")
+                .eq("user_id", user.id)
+                .order("preferred_at", { ascending: false })
+                .limit(10))
+        ]);
+        const projectList = document.getElementById("client-project-list");
+        const projectEmpty = document.getElementById("client-project-empty");
+        if (projectList && projectEmpty) {
+            projectList.replaceChildren();
+            const r = results[0];
+            const projects = r.status === "fulfilled" && !r.value.error
+                ? (r.value.data ?? []).map((row) => row.projects).filter(Boolean) : [];
+            if (projects.length) {
+                projectEmpty.hidden = true;
+                projectList.hidden = false;
+                projects.forEach((p) => {
+                    const card = document.createElement("div");
+                    card.className = "client-project-card";
+                    const title = textNode("h4", "", p.name || "مشروع");
+                    const meta = textNode("p", "", [p.city, p.status].filter(Boolean).join(" · "));
+                    const bar = document.createElement("progress");
+                    bar.max = 100;
+                    bar.value = Number(p.progress) || 0;
+                    bar.className = "roba-progress";
+                    card.append(title, meta, bar);
+                    projectList.append(card);
+                });
+            } else {
+                projectEmpty.hidden = false;
+                projectList.hidden = true;
+            }
+        }
+        const apptList = document.getElementById("client-appointment-list");
+        if (apptList) {
+            apptList.replaceChildren();
+            const r = results[1];
+            const rows = r.status === "fulfilled" && !r.value.error ? (r.value.data ?? []) : [];
+            if (rows.length) {
+                const states = { new: "قيد المراجعة", in_progress: "جارٍ التنسيق", confirmed: "مؤكد", closed: "مكتمل", cancelled: "ملغي" };
+                rows.slice(0, 5).forEach((item) => {
+                    const row = document.createElement("div");
+                    row.className = "client-appointment-row";
+                    const dateStr = item.preferred_at ? new Date(item.preferred_at).toLocaleDateString("ar-EG", { dateStyle: "medium" }) : "";
+                    row.textContent = `${dateStr} — ${states[item.status] || "قيد المتابعة"}`;
+                    apptList.append(row);
+                });
+            }
         }
     } catch (error) {
-        sessionStorage.removeItem("login_source");
-        if (status) {
-            status.textContent = authErrorMessage(error);
-            status.style.color = "#ffd9d4";
-        }
-    } finally { resetCaptcha(clientLoginForm); if (submitBtn) submitBtn.disabled = false; }
+        console.warn("dashboard load error", error);
+    }
+}
+function clearClientDashboard() {
+    const projectList = document.getElementById("client-project-list");
+    const projectEmpty = document.getElementById("client-project-empty");
+    if (projectList) { projectList.replaceChildren(); projectList.hidden = true; }
+    if (projectEmpty) projectEmpty.hidden = false;
+    const apptList = document.getElementById("client-appointment-list");
+    if (apptList) apptList.replaceChildren();
+}
+
+navClientAccount?.addEventListener("click", () => {
+    if (activeClientUserId) {
+        window.location.href = "account.html";
+    } else {
+        sessionStorage.setItem("login_source", "site");
+        openAuthDialog("login");
+    }
+});
+document.getElementById("client-sign-out")?.addEventListener("click", async () => {
+    if (!supabaseClient) return;
+    await supabaseClient.auth.signOut();
+    localStorage.removeItem("roba_logged_in");
+    sessionStorage.removeItem("roba_gate_passed");
+    sessionStorage.removeItem("login_source");
+    window.location.reload();
 });
 
-const forgotPasswordButton = document.querySelector("#forgot-password-btn");
-forgotPasswordButton?.addEventListener("click", async () => {
-    const status = document.querySelector("#client-login-status"); const email = clientLoginForm?.elements.email?.value?.trim();
-    if (!email) { if (status) status.textContent = "اكتب البريد الإلكتروني أولاً."; clientLoginForm?.elements.email?.focus(); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { if (status) status.textContent = "اكتب بريدًا إلكترونيًا صحيحًا."; clientLoginForm?.elements.email?.focus(); return; }
-    if (!supabaseClient) { if (status) status.textContent = "اتصال الحسابات غير متاح حاليًا."; return; }
-    const captchaToken = captchaFor(clientLoginForm); if (!captchaToken) { if (status) status.textContent = "أكمل خطوة التحقق الأمني أولاً."; return; }
-    forgotPasswordButton.disabled = true; if (status) status.textContent = "جارٍ إرسال رابط استعادة كلمة المرور...";
+// ========== Contact form ==========
+form?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const submit = form.querySelector('button[type="submit"]');
+    const message = form.querySelector(".form-message");
+    const name = form.elements.name.value.trim();
+    const phone = form.elements.phone.value.trim();
+    const projectId = form.elements.project.value;
+    const projectLabel = form.elements.project.selectedOptions[0]?.textContent ?? "";
+    if (!name || !phone) {
+        if (message) { message.textContent = "أدخل الاسم ورقم الهاتف."; message.style.color = "#a3231b"; }
+        return;
+    }
+    if (submit) { submit.disabled = true; submit.innerHTML = "جارٍ الإرسال..."; }
+    if (message) { message.textContent = ""; message.style.color = ""; }
     try {
-        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password.html`, captchaToken });
-        if (error) { if (status) status.textContent = authErrorMessage(error); return; }
-        if (status) status.textContent = "تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.";
-    } catch { if (status) status.textContent = "تعذر الاتصال الآن. حاول مرة أخرى."; } finally { resetCaptcha(clientLoginForm); forgotPasswordButton.disabled = false; }
+        await dataProvider.sendContactRequest(form, { name, phone, project: projectId, projectLabel });
+        if (message) { message.textContent = "تم استلام طلبك، سيتواصل معك الفريق قريبًا."; message.style.color = "#1c6b3a"; }
+        form.reset();
+    } catch (error) {
+        if (message) { message.textContent = requestErrorMessage(error); message.style.color = "#a3231b"; }
+    } finally {
+        if (submit) { submit.disabled = false; submit.innerHTML = 'أرسل طلبك <span>←</span>'; }
+    }
 });
+
+// ========== Appointment form ==========
+appointmentForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const submit = appointmentForm.querySelector('button[type="submit"]');
+    const message = appointmentForm.querySelector(".appointment-message");
+    const type = appointmentForm.elements.type.value;
+    const projectId = appointmentForm.elements.project.value;
+    const name = appointmentForm.elements.name.value.trim();
+    const phone = appointmentForm.elements.phone.value.trim();
+    const date = appointmentForm.elements.date.value;
+    const time = appointmentForm.elements.time.value;
+    if (!type || !name || !phone || !date || !time) {
+        if (message) { message.textContent = "أكمل جميع الحقول المطلوبة."; message.style.color = "#a3231b"; }
+        return;
+    }
+    const preferredAt = new Date(`${date}T${time}:00`).toISOString();
+    const typeLabels = { consultation: "استشارة عقارية", site_visit: "زيارة مشروع", follow_up: "متابعة طلب" };
+    const typeLabel = typeLabels[type] || type;
+    const projectLabel = appointmentForm.elements.project.selectedOptions[0]?.textContent ?? "";
+    if (submit) { submit.disabled = true; submit.innerHTML = "جارٍ الإرسال..."; }
+    if (message) { message.textContent = ""; message.style.color = ""; }
+    try {
+        await dataProvider.createAppointment(appointmentForm, {
+            type, name, phone, preferredAt,
+            preferredLabel: `${date} ${time}`,
+            project: projectId, projectLabel, typeLabel
+        });
+        if (message) { message.textContent = "تم استلام طلب الموعد، سيتم التواصل لتأكيده."; message.style.color = "#1c6b3a"; }
+        appointmentForm.reset();
+    } catch (error) {
+        if (message) { message.textContent = requestErrorMessage(error); message.style.color = "#a3231b"; }
+    } finally {
+        if (submit) { submit.disabled = false; submit.innerHTML = 'إرسال طلب الموعد <span>←</span>'; }
+    }
+});
+
+// ========== Chat ==========
+chatLauncher?.addEventListener("click", () => {
+    if (!chatPanel) return;
+    const isOpen = !chatPanel.hidden;
+    chatPanel.hidden = isOpen;
+    chatLauncher.setAttribute("aria-expanded", String(!isOpen));
+    if (!isOpen) setTimeout(renderVisibleTurnstiles, 100);
+});
+document.querySelector(".chat-close")?.addEventListener("click", () => {
+    if (chatPanel) chatPanel.hidden = true;
+    chatLauncher?.setAttribute("aria-expanded", "false");
+});
+chatForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const submit = chatForm.querySelector('button[type="submit"]');
+    const note = chatForm.querySelector(".chat-action-note");
+    const name = chatForm.elements.name.value.trim();
+    const phone = chatForm.elements.phone.value.trim();
+    const text = chatForm.elements.message.value.trim();
+    if (!name || !phone || !text) {
+        if (note) { note.textContent = "أدخل الاسم والهاتف والرسالة."; note.style.color = "#a3231b"; }
+        return;
+    }
+    if (submit) submit.disabled = true;
+    if (note) { note.textContent = "جارٍ الإرسال..."; note.style.color = ""; }
+    try {
+        await dataProvider.sendMessage(chatForm, { name, phone, text });
+        if (note) { note.textContent = "تم إرسال استفسارك، سيتواصل الفريق قريبًا."; note.style.color = "#1c6b3a"; }
+        chatForm.reset();
+        const messages = document.getElementById("chat-messages");
+        if (messages) {
+            messages.append(textNode("p", "chat-bubble user-bubble", text));
+            messages.scrollTop = messages.scrollHeight;
+        }
+    } catch (error) {
+        if (note) { note.textContent = requestErrorMessage(error); note.style.color = "#a3231b"; }
+    } finally {
+        if (submit) submit.disabled = false;
+    }
+});
+
+// ========== requestErrorMessage ==========
+function requestErrorMessage(error) {
+    const code = error?.message || "";
+    const messages = {
+        captcha_required: "أكمل خطوة التحقق الأمني أولاً.",
+        rate_limit_exceeded: "تم إرسال طلبات كثيرة. حاول بعد قليل.",
+        request_timeout: "انتهت مهلة الإرسال. تحقق من اتصالك وحاول مجددًا.",
+        backend_configuration_missing: "خدمة الإرسال غير مهيأة. تواصل معنا عبر البريد.",
+        invalid_payload: "تحقق من الحقول المطلوبة.",
+        request_failed: "تعذر إرسال الطلب، حاول مرة أخرى.",
+    };
+    return messages[code] || code || "تعذر إرسال الطلب، حاول مرة أخرى.";
+}
+
+// ========== Header scroll, menu, progress, year ==========
+window.addEventListener("scroll", () => {
+    if (header) header.classList.toggle("scrolled", window.scrollY > 40);
+    if (scrollProgress) {
+        const sh = document.documentElement.scrollHeight - window.innerHeight;
+        const ratio = sh > 0 ? Math.min(window.scrollY / sh, 1) : 0;
+        scrollProgress.style.transform = `scaleX(${ratio})`;
+    }
+}, { passive: true });
+menuToggle?.addEventListener("click", () => {
+    const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
+    menuToggle.setAttribute("aria-expanded", String(!isOpen));
+    navigation?.classList.toggle("open", !isOpen);
+});
+navigation?.querySelectorAll("a").forEach((item) => item.addEventListener("click", () => {
+    menuToggle?.setAttribute("aria-expanded", "false");
+    navigation?.classList.remove("open");
+}));
+const yearEl = document.getElementById("year");
+if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+// ========== Auth success toast ==========
+document.getElementById("auth-success-close")?.addEventListener("click", () => {
+    if (authSuccessToast) authSuccessToast.hidden = true;
+});
+
+// ========== Init ==========
+function initApp() {
+    initializeTurnstile();
+    if (document.getElementById("project-grid")) loadPublishedProjects();
+    document.querySelectorAll("dialog").forEach((dialog) => {
+        dialog.addEventListener("toggle", () => {
+            if (dialog.open) setTimeout(renderVisibleTurnstiles, 100);
+        });
+    });
+}
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initApp);
+} else {
+    initApp();
+}

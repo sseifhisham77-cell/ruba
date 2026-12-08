@@ -1,6 +1,5 @@
 /* =========================================================
    رُبى — صفحة حساب العميل
-   (الملف الأصلي كان نسخة من admin.js وكان يتعطل على عناصر غير موجودة)
    ========================================================= */
 (function () {
     "use strict";
@@ -13,6 +12,7 @@
     const $ = (selector) => document.querySelector(selector);
     const money = (value) => value != null && value !== "" ? `${Number(value).toLocaleString("ar-EG")} ج.م` : "";
     const monthYear = (value) => value ? new Date(value).toLocaleDateString("ar-EG", { month: "long", year: "numeric" }) : "";
+    const dayMonth = (value) => value ? new Date(value).toLocaleDateString("ar-EG", { day: "numeric", month: "long" }) : "";
 
     function node(tag, className, text) {
         const element = document.createElement(tag);
@@ -63,7 +63,9 @@
         try {
             const results = await Promise.all([
                 client.from("client_profiles").select("*").eq("id", user.id).maybeSingle(),
-                client.from("project_access").select("project_id,projects(id,name,city,summary,progress,delivery,project_milestones(title,state,progress))").eq("user_id", user.id),
+                client.from("project_access")
+                    .select("project_id,projects(id,name,city,summary,progress,status,delivery,project_milestones(title,state,progress))")
+                    .eq("user_id", user.id),
                 client.from("appointment_requests").select("*").eq("user_id", user.id).order("preferred_at", { ascending: false }).limit(25),
                 client.from("projects").select("id,name,city,summary").eq("is_published", true).limit(3)
             ]);
@@ -115,13 +117,17 @@
 
         if (suggestions) {
             const items = suggestionRows.length ? suggestionRows : (window.ROBA_DEMO_PROJECTS ?? []).slice(0, 3);
-            suggestions.replaceChildren(...items.map((project) => {
-                const card = node("a", "acc-suggest");
-                card.href = "projects.html";
-                card.append(node("small", "", project.city || "مشروعات رُبى"));
-                card.append(node("h3", "", project.name), node("p", "", project.summary || "تعرف على تفاصيل المشروع."));
-                return card;
-            }));
+            if (items.length) {
+                suggestions.replaceChildren(...items.map((project) => {
+                    const card = node("a", "acc-suggest");
+                    card.href = "projects.html";
+                    card.append(node("small", "", project.city || "مشروعات رُبى"));
+                    card.append(node("h3", "", project.name), node("p", "", project.summary || "تعرف على تفاصيل المشروع."));
+                    return card;
+                }));
+            } else {
+                suggestions.replaceChildren(emptyState("لا توجد اقتراحات الآن", "تصفح كل المشروعات للعثور على ما يناسبك."));
+            }
         }
 
         if (profile) {
@@ -146,8 +152,9 @@
             if (appointmentRows.length) {
                 appointmentRows.slice(0, 5).forEach((item) => {
                     const date = item.preferred_at ? new Date(item.preferred_at).toLocaleDateString("ar-EG", { dateStyle: "medium" }) : "";
-                    const row = node("div", "acc-chip");
-                    row.textContent = `${types[item.appointment_type] || "موعد"} — ${date} (${states[item.status] || "قيد المتابعة"})`;
+                    const row = node("div");
+                    row.append(node("p", "", `${types[item.appointment_type] || "موعد"} — ${date}`));
+                    row.append(node("span", "acc-chip", states[item.status] || "قيد المتابعة"));
                     appointments.append(row);
                 });
             } else {
@@ -158,8 +165,11 @@
         const progresses = projects.map((project) => Number(project.progress) || 0).filter((value) => value > 0);
         setStat("stat-projects", String(projects.length));
         setStat("stat-progress", progresses.length ? `${Math.round(progresses.reduce((a, b) => a + b, 0) / progresses.length)}%` : "—");
-        const next = appointmentRows.find((item) => item.preferred_at && new Date(item.preferred_at) > new Date());
-        setStat("stat-appointment", next ? monthYear(next.preferred_at) : "—");
+        const now = new Date();
+        const next = appointmentRows
+            .filter((item) => item.preferred_at && new Date(item.preferred_at) > now)
+            .sort((a, b) => new Date(a.preferred_at) - new Date(b.preferred_at))[0];
+        setStat("stat-appointment", next ? dayMonth(next.preferred_at) : "—");
     }
 
     async function init() {

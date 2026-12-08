@@ -62,71 +62,72 @@
     </footer>
 
     <script>
-        document.getElementById("year").textContent = new Date().getFullYear();
+    document.getElementById("year").textContent = new Date().getFullYear();
 
-        const menuToggle = document.querySelector(".menu-toggle");
-        const mainNav = document.querySelector(".main-nav");
-        menuToggle?.addEventListener("click", () => {
-            const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
-            menuToggle.setAttribute("aria-expanded", String(!isOpen));
-            mainNav?.classList.toggle("open", !isOpen);
-        });
-        mainNav?.querySelectorAll("a").forEach((item) => item.addEventListener("click", () => {
-            menuToggle?.setAttribute("aria-expanded", "false");
-            mainNav.classList.remove("open");
-        }));
+    const menuToggle = document.querySelector(".menu-toggle");
+    const mainNav = document.querySelector(".main-nav");
+    menuToggle?.addEventListener("click", () => {
+        const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
+        menuToggle.setAttribute("aria-expanded", String(!isOpen));
+        mainNav?.classList.toggle("open", !isOpen);
+    });
+    mainNav?.querySelectorAll("a").forEach((item) => item.addEventListener("click", () => {
+        menuToggle?.setAttribute("aria-expanded", "false");
+        mainNav.classList.remove("open");
+    }));
 
-        const cfg = window.ROBA_CONFIG ?? {};
-        const client = cfg.supabaseUrl && cfg.publishableKey && window.supabase?.createClient
-            ? window.supabase.createClient(cfg.supabaseUrl, cfg.publishableKey)
-            : null;
+    const cfg = window.ROBA_CONFIG ?? {};
+    const client = cfg.supabaseUrl && cfg.publishableKey && window.supabase?.createClient
+        ? window.supabase.createClient(cfg.supabaseUrl, cfg.publishableKey)
+        : null;
 
-        async function loadAllProjects() {
-            const grid = document.getElementById("all-projects-grid");
-            const empty = document.getElementById("all-projects-empty");
-            let published = [];
+    const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
 
-            if (client) {
-                try {
-                    const { data } = await client
-                        .from("projects")
-                        .select("id,name,city,category,summary,cover_image_url,status,display_order")
-                        .eq("is_published", true)
-                        .order("display_order", { ascending: true });
-                    published = data ?? [];
-                } catch {
-                    published = [];
-                }
-            }
-
-            const all = [...published, ...(window.ROBA_DEMO_PROJECTS ?? [])];
-            if (!all.length) {
-                empty.hidden = false;
-                return;
-            }
-
-            grid.innerHTML = all.map((p, index) => `
-                <article class="project-card reveal visible">
-                    <div class="project-image-wrap">
-                        <a class="project-image project-live-${(index % 4) + 1}" href="index.html#contact">
-                            ${p.cover_image_url ? `<img src="${p.cover_image_url}" alt="${p.name}" loading="lazy">` : ""}
-                            <span class="project-arrow">↖</span>
-                            ${p.status ? `<span class="project-status-badge">${p.status}</span>` : ""}
-                        </a>
-                    </div>
-                    <div class="project-meta">
-                        <span>${p.city || "مشروعات رُبى"}</span>
-                        <span>${p.category || "سكني"}</span>
-                    </div>
-                    <h3>${p.name}</h3>
-                    <p>${p.summary || "تعرّف على تفاصيل المشروع وتواصل مع فريق رُبى."}</p>
-                    <a class="project-open" href="index.html#contact">طلب تفاصيل وحجز ←</a>
-                </article>
-            `).join("");
+    async function loadAllProjects() {
+        const grid = document.getElementById("all-projects-grid");
+        const empty = document.getElementById("all-projects-empty");
+        if (!grid) return;
+        let published = [];
+        if (client) {
+            try {
+                const { data } = await client
+                    .from("projects")
+                    .select("id,name,city,category,summary,cover_image_url,status,display_order")
+                    .eq("is_published", true)
+                    .order("display_order", { ascending: true });
+                published = data ?? [];
+            } catch { published = []; }
         }
+        const all = published.length ? published : (window.ROBA_DEMO_PROJECTS ?? []);
+        if (!all.length) {
+            if (empty) empty.hidden = false;
+            return;
+        }
+        if (empty) empty.hidden = true;
+        grid.innerHTML = all.map((p, index) => `
+            <article class="project-card reveal visible">
+                <div class="project-image-wrap">
+                    <a class="project-image project-live-${(index % 4) + 1}" href="index.html#contact">
+                        ${p.cover_image_url ? `<img src="${escapeHTML(p.cover_image_url)}" alt="${escapeHTML(p.name)}" loading="lazy">` : ""}
+                        <span class="project-arrow">↖</span>
+                        ${p.status ? `<span class="project-status-badge">${escapeHTML(p.status)}</span>` : ""}
+                    </a>
+                </div>
+                <div class="project-meta">
+                    <span>${escapeHTML(p.city || "مشروعات رُبى")}</span>
+                    <span>${escapeHTML(p.category || "سكني")}</span>
+                </div>
+                <h3>${escapeHTML(p.name)}</h3>
+                <p>${escapeHTML(p.summary || "تعرّف على تفاصيل المشروع وتواصل مع فريق رُبى.")}</p>
+                <a class="project-open" href="index.html#contact">طلب تفاصيل وحجز ←</a>
+            </article>
+        `).join("");
+    }
 
-        loadAllProjects();
-    </script>
+    loadAllProjects();
+</script>
 </body>
 
 </html>
