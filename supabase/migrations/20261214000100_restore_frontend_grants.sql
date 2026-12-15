@@ -10,6 +10,8 @@ GRANT UPDATE ON TABLE public.projects TO authenticated;
 
 -- Milestones must follow visibility of their parent project or the user's own access.
 DROP POLICY IF EXISTS "Milestones are viewable by everyone." ON public.project_milestones;
+DROP POLICY IF EXISTS "Public milestones for visible projects" ON public.project_milestones;
+DROP POLICY IF EXISTS "Authenticated milestones for visible projects" ON public.project_milestones;
 CREATE POLICY "Public milestones for visible projects"
     ON public.project_milestones
     FOR SELECT
