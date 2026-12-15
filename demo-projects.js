@@ -1,7 +1,9 @@
-// بيانات تجريبية للعرض فقط. تُستخدم لملء خانات المشروعات عندما لا توجد مشروعات منشورة كافية في قاعدة البيانات.
+// مشروعات ومؤشرات وأسعار تجريبية للمعاينة فقط؛ وضع المعاينة يعلّم كل البطاقات ويمنع طلبات الحجز عليها.
 // حقل media: مصفوفة صور وفيديوهات كل مشروع (type: "image" أو "video"، وurl للفيديو، وposter اختياري لصورة الغلاف قبل التشغيل).
 // الصور هنا تجريبية فقط لإظهار شكل الكارت والمعرض — استبدلها بروابط صور كل مشروع الحقيقية.
 // ملاحظة: لا نستخدم فيديوهات تجريبية غير عقارية؛ الفيديو يُعرض فقط عند إضافته من قاعدة البيانات.
+// Temporary preview mode: every listing is labeled as demo until verified real content replaces it.
+window.ROBA_PREVIEW_MODE = true;
 window.ROBA_DEMO_PROJECTS = [
     {
         id: "demo-gardens", demo: true, name: "رُبى جاردنز", city: "القاهرة الجديدة", category: "سكني",
@@ -80,3 +82,25 @@ window.ROBA_DEMO_PROJECTS = [
         ],
     },
 ];
+// Show every demo listing without duplicating database rows with the same project name.
+window.getRobaProjectPreview = function (publishedProjects = []) {
+    const published = Array.isArray(publishedProjects) ? publishedProjects : [];
+    const projects = window.ROBA_PREVIEW_MODE
+        ? published.map((project) => ({ ...project, demo: true }))
+        : [...published];
+    if (!window.ROBA_PREVIEW_MODE) return projects;
+
+    const normalizeName = (value) => String(value ?? "")
+        .normalize("NFKD")
+        .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+        .trim()
+        .toLocaleLowerCase();
+    const names = new Set(projects.map((project) => normalizeName(project.name)));
+    (window.ROBA_DEMO_PROJECTS ?? []).forEach((project) => {
+        const name = normalizeName(project.name);
+        if (!name || names.has(name)) return;
+        names.add(name);
+        projects.push(project);
+    });
+    return projects;
+};

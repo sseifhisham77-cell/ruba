@@ -842,6 +842,12 @@ em {
     color: #84662b;
 }
 
+.project-open-disabled {
+    cursor: not-allowed;
+    opacity: .72;
+    border-bottom-style: dashed;
+}
+
 /* بلوك بوابة العملاء */
 .project-portal {
     margin-top: 64px;
@@ -1646,15 +1652,31 @@ em {
     display: none;
 }
 
+/* Content remains visible without JavaScript; the observer adds this class for animation. */
 .reveal {
+    opacity: 1;
+    transform: none;
+    transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1);
+}
+
+.reveal.reveal-pending {
     opacity: 0;
     transform: translateY(20px);
-    transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1);
 }
 
 .reveal.visible {
     opacity: 1;
     transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reveal,
+    .reveal.reveal-pending,
+    .reveal.visible {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
 }
 
 @keyframes heroZoom {

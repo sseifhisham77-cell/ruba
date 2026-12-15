@@ -14,18 +14,17 @@ async function checkAdmin() {
         return null;
     }
 
-    let isAdmin = false;
-    const { data: adminFlag, error: rpcError } = await client.rpc("is_admin");
-    if (!rpcError && typeof adminFlag === "boolean") {
-        isAdmin = adminFlag;
-    } else {
-        const { data: profile, error } = await client
-            .from('client_profiles')
-            .select('role')
-            .eq('id', user.id)
-            .single();
-        isAdmin = !error && profile?.role === 'admin';
+    const email = user.email?.trim().toLowerCase();
+    if (!email) {
+        window.location.href = "account.html";
+        return null;
     }
+    const { data: staff, error } = await client
+        .from("staff_allowlist")
+        .select("role")
+        .eq("email", email)
+        .maybeSingle();
+    const isAdmin = !error && staff?.role === "admin";
 
     if (!isAdmin) {
         window.location.href = "account.html";

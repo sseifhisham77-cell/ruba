@@ -8,10 +8,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=3" />
+    <link rel="stylesheet" href="style.css?v=4" />
     <script src="supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="demo-projects.js?v=3"></script>
+    <script src="demo-projects.js?v=4"></script>
 </head>
 
 <body>
@@ -103,7 +103,7 @@
                 published = data ?? [];
             } catch { published = []; projectLoadError = true; }
         }
-        const all = published.length ? published : (window.ROBA_DEMO_PROJECTS ?? []);
+        const all = window.getRobaProjectPreview ? window.getRobaProjectPreview(published) : (published.length ? published : (window.ROBA_DEMO_PROJECTS ?? []));
         const notice = document.getElementById("all-projects-notice");
         if (notice) {
             const showingDemo = all.some((project) => project.demo);
@@ -135,7 +135,7 @@
                 </div>
                 <h3>${escapeHTML(p.name)}</h3>
                 <p>${escapeHTML(p.summary || "تعرّف على تفاصيل المشروع وتواصل مع فريق رُبى.")}</p>
-                <a class="project-open" href="index.html#contact">طلب تفاصيل وحجز ←</a>
+                ${p.demo ? `<span class="project-open project-open-disabled" aria-disabled="true">مشروع تجريبي للتوضيح فقط</span>` : `<a class="project-open" href="index.html#contact">طلب تفاصيل وحجز ←</a>`}
             </article>
         `).join("");
     }

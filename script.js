@@ -94,14 +94,21 @@ function authErrorMessage(error) {
 async function updateAdminButton(user) {
     const adminBtn = document.getElementById("nav-admin-btn");
     if (!adminBtn) return false;
-    if (!user || !supabaseClient) { adminBtn.style.display = "none"; return false; }
+    const email = user?.email?.trim().toLowerCase();
+    if (!email || !supabaseClient) { adminBtn.style.display = "none"; return false; }
     try {
         const { data, error } = await supabaseClient
-            .from("client_profiles").select("role").eq("id", user.id).single();
+            .from("staff_allowlist")
+            .select("role")
+            .eq("email", email)
+            .maybeSingle();
         const isAdmin = !error && data?.role === "admin";
         adminBtn.style.display = isAdmin ? "inline-block" : "none";
         return isAdmin;
-    } catch { adminBtn.style.display = "none"; return false; }
+    } catch {
+        adminBtn.style.display = "none";
+        return false;
+    }
 }
 
 if (supabaseClient) {
@@ -336,7 +343,7 @@ function addProjectOptions(projects) {
             const unavailable = document.createElement("option");
             unavailable.value = "";
             unavailable.disabled = true;
-            unavailable.textContent = "لا توجد مشروعات منشورة للاختيار حاليًا";
+            unavailable.textContent = window.ROBA_PREVIEW_MODE ? "المعروض للتجربة فقط؛ لا يمكن الحجز من هذه المشروعات" : "لا توجد مشروعات منشورة للاختيار حاليًا";
             select.append(unavailable);
         }
     });
@@ -455,7 +462,7 @@ async function loadPublishedProjects() {
             projectLoadError = true;
         }
     }
-    const list = projects.length ? projects : (window.ROBA_DEMO_PROJECTS ?? []);
+    const list = window.getRobaProjectPreview ? window.getRobaProjectPreview(projects) : (projects.length ? projects : (window.ROBA_DEMO_PROJECTS ?? []));
     const dataNotice = document.getElementById("projects-data-notice");
     if (dataNotice) {
         const showingDemo = list.some((project) => project.demo);
@@ -471,7 +478,7 @@ async function loadPublishedProjects() {
     if (!list.length) { if (empty) empty.hidden = false; return; }
     if (empty) empty.hidden = true;
     list.forEach((project, i) => grid.append(renderProjectCard(project, i)));
-    addProjectOptions(list);
+    addProjectOptions(window.ROBA_PREVIEW_MODE ? [] : list);
     requestAnimationFrame(() => {
         grid.querySelectorAll(".reveal").forEach((el) => el.classList.add("visible"));
     });
@@ -1092,8 +1099,34 @@ document.getElementById("auth-success-close")?.addEventListener("click", () => {
     if (authSuccessToast) authSuccessToast.hidden = true;
 });
 
+function initializeRevealAnimations() {
+    const elements = Array.from(document.querySelectorAll(".reveal:not(.visible)"));
+    if (!elements.length) return;
+
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (!("IntersectionObserver" in window) || reduceMotion) {
+        elements.forEach((element) => element.classList.add("visible"));
+        return;
+    }
+
+    const observer = new IntersectionObserver((entries, currentObserver) => {
+        entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add("visible");
+            entry.target.classList.remove("reveal-pending");
+            currentObserver.unobserve(entry.target);
+        });
+    }, { threshold: 0.08, rootMargin: "0px 0px -40px 0px" });
+
+    elements.forEach((element) => {
+        element.classList.add("reveal-pending");
+        observer.observe(element);
+    });
+}
+
 // ========== Init ==========
 function initApp() {
+    initializeRevealAnimations();
     initializeTurnstile();
     if (document.getElementById("project-grid")) loadPublishedProjects();
     document.querySelectorAll("dialog").forEach((dialog) => {
