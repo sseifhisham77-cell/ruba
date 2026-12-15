@@ -68,6 +68,26 @@
     text-align: left;
 }
 
+.client-details-trigger {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    text-align: right;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 4px;
+    cursor: pointer;
+}
+
+.client-details-trigger:hover,
+.client-details-trigger:focus-visible {
+    color: var(--gold-strong, #9a7835);
+    text-decoration-color: currentColor;
+}
+
 .admin-projects-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -124,6 +144,93 @@
 .edit-dialog::backdrop {
     background: rgb(15 29 25 / 70%);
     backdrop-filter: blur(4px);
+}
+
+.client-detail-dialog {
+    width: min(900px, 94vw);
+}
+
+.client-detail-profile {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.client-detail-field {
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--white);
+}
+
+.client-detail-label,
+.client-detail-value {
+    display: block;
+}
+
+.client-detail-label {
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-size: .82rem;
+}
+
+.client-detail-value {
+    overflow-wrap: anywhere;
+    font-weight: 700;
+}
+
+.client-detail-section {
+    margin-top: 20px;
+}
+
+.client-detail-section h4 {
+    margin-bottom: 10px;
+    font-size: 1.08rem;
+}
+
+.client-detail-list {
+    display: grid;
+    gap: 10px;
+    color: var(--muted);
+}
+
+.client-detail-record {
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--white);
+    color: var(--ink);
+}
+
+.client-detail-record h5 {
+    margin: 0 0 8px;
+    font-size: 1rem;
+}
+
+.client-detail-record p {
+    margin: 6px 0 0;
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.client-detail-record .client-detail-field {
+    display: inline-block;
+    vertical-align: top;
+    width: min(100%, 260px);
+    margin: 4px 6px 0 0;
+    padding: 8px 10px;
+    background: #fbfaf7;
+}
+
+.client-detail-limits {
+    margin: 22px 0 0;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #f5f0e4;
+    color: var(--ink-soft);
+    line-height: 1.65;
 }
 
 .edit-form {
@@ -218,6 +325,14 @@
 
 @media (max-width: 600px) {
     .edit-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .edit-form {
+        padding: 20px;
+    }
+
+    .client-detail-profile {
         grid-template-columns: 1fr;
     }
 }

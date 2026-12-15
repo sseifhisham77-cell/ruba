@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="account.css?v=3">
-    <link rel="stylesheet" href="admin.css?v=4">
+    <link rel="stylesheet" href="admin.css?v=5">
     <script src="supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -41,7 +41,7 @@
                 <table class="admin-table" id="clients-table">
                     <thead>
                         <tr>
-                            <th>الاسم</th>
+                            <th>الاسم (اضغط لعرض التفاصيل)</th>
                             <th>البريد الإلكتروني</th>
                             <th>رقم الهاتف</th>
                             <th>تاريخ الانضمام</th>
@@ -55,6 +55,25 @@
                 </table>
             </div>
         </section>
+
+        <dialog id="client-detail-dialog" class="edit-dialog client-detail-dialog" aria-labelledby="client-detail-title">
+            <div class="edit-form">
+                <div class="edit-head">
+                    <h3 id="client-detail-title">تفاصيل العميل</h3>
+                    <button type="button" class="close-dialog client-detail-close" aria-label="إغلاق التفاصيل">×</button>
+                </div>
+                <div id="client-detail-profile" class="client-detail-profile"></div>
+                <section class="client-detail-section" aria-labelledby="client-projects-title">
+                    <h4 id="client-projects-title">المشروعات المرتبطة</h4>
+                    <div id="client-linked-projects" class="client-detail-list" aria-live="polite">اختر عميلًا لعرض التفاصيل.</div>
+                </section>
+                <section class="client-detail-section" aria-labelledby="client-requests-title">
+                    <h4 id="client-requests-title">المواعيد والاستشارات والطلبات</h4>
+                    <div id="client-requests" class="client-detail-list" aria-live="polite"></div>
+                </section>
+                <p class="client-detail-limits">سجل زيارات الموقع والمدفوعات غير متاحين؛ الموقع لا يسجل الزيارات ولا توجد جداول مدفوعات في قاعدة البيانات الحالية. والطلبات التي أُرسلت دون تسجيل الدخول لن يمكن ربطها تلقائيًا بحساب العميل.</p>
+            </div>
+        </dialog>
 
         <!-- قسم المشروعات -->
         <section id="projects-section" class="admin-section">
@@ -103,7 +122,7 @@
         </form>
     </dialog>
 
-    <script src="admin.js?v=4"></script>
+    <script src="admin.js?v=5"></script>
 </body>
 
 </html> 

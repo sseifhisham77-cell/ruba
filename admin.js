@@ -51,7 +51,8 @@ async function loadClients() {
     const tbody = $('#clients-table tbody');
     const { data, error } = await client
         .from('client_profiles')
-        .select('full_name, email, phone, created_at')
+        .select('id, full_name, email, phone, username, role, created_at')
+        .eq('role', 'client')
         .order('created_at', { ascending: false });
 
     if (error) {
@@ -69,7 +70,13 @@ async function loadClients() {
         const tr = document.createElement('tr');
 
         const nameTd = document.createElement('td');
-        nameTd.textContent = c.full_name || 'غير محدد';
+        const detailsButton = document.createElement('button');
+        detailsButton.type = 'button';
+        detailsButton.className = 'client-details-trigger';
+        detailsButton.textContent = c.full_name || 'غير محدد';
+        detailsButton.setAttribute('aria-label', `عرض تفاصيل ${c.full_name || c.email || 'العميل'}`);
+        detailsButton.addEventListener('click', () => openClientDetails(c));
+        nameTd.append(detailsButton);
 
         const emailTd = document.createElement('td');
         emailTd.dir = 'ltr';
@@ -87,6 +94,166 @@ async function loadClients() {
     });
     tbody.replaceChildren(...rows);
 }
+
+const clientDetailDialog = $('#client-detail-dialog');
+const formatClientDate = (value) => value ? new Date(value).toLocaleString('ar-EG') : 'غير مسجل';
+
+function addClientDetailField(container, label, value, dir = null) {
+    const field = document.createElement('div');
+    field.className = 'client-detail-field';
+    const labelEl = document.createElement('span');
+    labelEl.className = 'client-detail-label';
+    labelEl.textContent = label;
+    const valueEl = document.createElement('span');
+    valueEl.className = 'client-detail-value';
+    valueEl.textContent = value || 'غير مسجل';
+    if (dir) valueEl.dir = dir;
+    field.append(labelEl, valueEl);
+    container.append(field);
+}
+
+function renderClientProfile(profile) {
+    const container = $('#client-detail-profile');
+    container.replaceChildren();
+    addClientDetailField(container, 'الاسم', profile.full_name);
+    addClientDetailField(container, 'البريد الإلكتروني', profile.email, 'ltr');
+    addClientDetailField(container, 'رقم الهاتف', profile.phone, 'ltr');
+    addClientDetailField(container, 'اسم المستخدم', profile.username, 'ltr');
+    addClientDetailField(container, 'نوع الحساب', profile.role === 'admin' ? 'أدمن' : profile.role === 'agent' ? 'موظف' : 'عميل');
+    addClientDetailField(container, 'تاريخ إنشاء الحساب', formatClientDate(profile.created_at));
+}
+
+function renderLinkedProjects(container, projects) {
+    container.replaceChildren();
+    if (!projects.length) {
+        container.textContent = 'لا توجد مشروعات مرتبطة بهذا الحساب.';
+        return;
+    }
+
+    projects.forEach(({ access, project }) => {
+        const card = document.createElement('article');
+        card.className = 'client-detail-record';
+        const title = document.createElement('h5');
+        title.textContent = project?.name || `مشروع غير متاح (${access.project_id})`;
+        card.append(title);
+        if (project) {
+            const description = document.createElement('p');
+            const projectDetails = [project.city, project.category, project.status];
+            if (project.progress !== null && project.progress !== undefined) projectDetails.push(`نسبة الإنجاز ${project.progress}%`);
+            if (project.delivery) projectDetails.push(`التسليم المتوقع ${new Date(project.delivery).toLocaleDateString('ar-EG')}`);
+            description.textContent = projectDetails.filter(Boolean).join(' · ') || 'لا توجد تفاصيل إضافية';
+            card.append(description);
+        }
+        const linkedDate = document.createElement('p');
+        linkedDate.textContent = `تاريخ الربط بالحساب: ${formatClientDate(access.created_at)}`;
+        card.append(linkedDate);
+        container.append(card);
+    });
+}
+
+function renderClientRequests(container, requests, projectsById = new Map()) {
+    container.replaceChildren();
+    if (!requests.length) {
+        container.textContent = 'لا توجد طلبات أو مواعيد مرتبطة بهذا الحساب.';
+        return;
+    }
+
+    const statusLabels = { new: 'جديد', in_progress: 'قيد المتابعة', confirmed: 'مؤكد', closed: 'مغلق', cancelled: 'ملغي' };
+    const requestTypeLabels = { contact: 'استفسار', appointment: 'موعد أو استشارة', support: 'طلب دعم' };
+    const appointmentTypeLabels = { consultation: 'استشارة عقارية', site_visit: 'زيارة مشروع', follow_up: 'متابعة طلب' };
+    requests.forEach((request) => {
+        const card = document.createElement('article');
+        card.className = 'client-detail-record';
+        const title = document.createElement('h5');
+        title.textContent = appointmentTypeLabels[request.appointment_type]
+            || requestTypeLabels[request.request_type]
+            || request.appointment_type
+            || request.request_type
+            || 'طلب تواصل';
+        card.append(title);
+        addClientDetailField(card, 'مقدم الطلب', request.name);
+        addClientDetailField(card, 'الحالة', statusLabels[request.status] || request.status || 'غير محددة');
+        addClientDetailField(card, 'الموعد المفضل', formatClientDate(request.preferred_at));
+        addClientDetailField(card, 'تاريخ إرسال الطلب', formatClientDate(request.created_at));
+        const interestedProject = projectsById.get(String(request.project_interest));
+        addClientDetailField(card, 'المشروع محل الاهتمام', interestedProject?.name || request.project_interest);
+        addClientDetailField(card, 'رقم الهاتف المرسل', request.phone, 'ltr');
+        if (request.message) addClientDetailField(card, 'الرسالة', request.message);
+        container.append(card);
+    });
+}
+
+async function openClientDetails(profile) {
+    const requestVersion = (openClientDetails.requestVersion || 0) + 1;
+    openClientDetails.requestVersion = requestVersion;
+    $('#client-detail-title').textContent = `تفاصيل ${profile.full_name || profile.email || 'العميل'}`;
+    renderClientProfile(profile);
+    const projectsContainer = $('#client-linked-projects');
+    const requestsContainer = $('#client-requests');
+    projectsContainer.textContent = 'جارٍ تحميل المشروعات المرتبطة...';
+    requestsContainer.textContent = 'جارٍ تحميل الطلبات...';
+    if (!clientDetailDialog.open) clientDetailDialog.showModal();
+
+    const [accessResult, requestsResult] = await Promise.all([
+        client.from('project_access').select('project_id, created_at').eq('user_id', profile.id).order('created_at', { ascending: false }),
+        client.from('appointment_requests')
+            .select('name, phone, appointment_type, preferred_at, status, project_interest, created_at, request_type, message')
+            .eq('user_id', profile.id)
+            .order('created_at', { ascending: false }),
+    ]);
+
+    if (requestVersion !== openClientDetails.requestVersion) return;
+
+    const accessRows = accessResult.data ?? [];
+    const requestRows = requestsResult.data ?? [];
+    if (accessResult.error) {
+        console.error('تعذر تحميل مشروعات العميل:', accessResult.error);
+        projectsContainer.textContent = 'تعذر تحميل المشروعات المرتبطة. تأكد من تطبيق ترحيل تفاصيل العملاء.';
+    }
+
+    if (requestsResult.error) {
+        console.error('تعذر تحميل طلبات العميل:', requestsResult.error);
+        requestsContainer.textContent = 'تعذر تحميل الطلبات. تأكد من تطبيق ترحيل تفاصيل العملاء.';
+    }
+
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    const projectIds = [...new Set([
+        ...accessRows.map((access) => access.project_id),
+        ...requestRows.map((request) => request.project_interest).filter((id) => uuidPattern.test(String(id ?? ''))),
+    ].filter(Boolean).map(String))];
+    const projectsById = new Map();
+    let projectRowsError = null;
+    if (projectIds.length) {
+        const result = await client.from('projects')
+            .select('id, name, city, category, status, progress, delivery')
+            .in('id', projectIds);
+        if (requestVersion !== openClientDetails.requestVersion) return;
+        projectRowsError = result.error;
+        if (result.error) {
+            console.error('تعذر تحميل بيانات المشروعات المرتبطة:', result.error);
+        } else {
+            (result.data ?? []).forEach((project) => projectsById.set(String(project.id), project));
+        }
+    }
+
+    if (!accessResult.error) {
+        if (projectRowsError) {
+            projectsContainer.textContent = 'تعذر تحميل تفاصيل المشروعات. تأكد من تطبيق ترحيل تفاصيل العملاء.';
+        } else {
+            renderLinkedProjects(projectsContainer, accessRows.map((access) => ({
+                access,
+                project: projectsById.get(String(access.project_id)),
+            })));
+        }
+    }
+
+    if (!requestsResult.error) renderClientRequests(requestsContainer, requestRows, projectsById);
+}
+
+$('.client-detail-close')?.addEventListener('click', () => clientDetailDialog?.close());
+clientDetailDialog?.addEventListener('click', (event) => {
+    if (event.target === clientDetailDialog) clientDetailDialog.close();
+});
 
 // تحميل المشروعات
 let currentProjects = [];
