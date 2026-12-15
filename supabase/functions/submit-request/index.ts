@@ -11,8 +11,10 @@ const phoneWindowMs = 60 * 60 * 1000;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function corsHeaders(origin: string | null): HeadersInit {
+  const normalizedOrigin = origin?.replace(/\/$/, "") ?? "";
+  const allowedOrigin = allowedOrigins.includes(normalizedOrigin) ? normalizedOrigin : null;
   return {
-    ...(origin ? { "Access-Control-Allow-Origin": origin } : {}),
+    ...(allowedOrigin ? { "Access-Control-Allow-Origin": allowedOrigin } : {}),
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-request-id",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Max-Age": "86400",
@@ -29,8 +31,8 @@ function jsonResponse(body: Record<string, unknown>, status: number, headers: He
 }
 
 function isAllowedOrigin(origin: string | null): boolean {
-  if (!allowedOrigins.length) return false;
-  return origin === null || allowedOrigins.includes(origin.replace(/\/$/, ""));
+  if (!origin || !allowedOrigins.length) return false;
+  return allowedOrigins.includes(origin.replace(/\/$/, ""));
 }
 
 async function hmacHex(secret: string, value: string): Promise<string> {

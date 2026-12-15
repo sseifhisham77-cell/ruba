@@ -9,8 +9,10 @@ const loginWindowMs = 15 * 60 * 1000;
 const usernamePattern = /^[a-z0-9_.-]{3,32}$/;
 
 function corsHeaders(origin: string | null): HeadersInit {
+  const normalizedOrigin = origin?.replace(/\/$/, "") ?? "";
+  const allowedOrigin = allowedOrigins.includes(normalizedOrigin) ? normalizedOrigin : null;
   return {
-    ...(origin ? { "Access-Control-Allow-Origin": origin } : {}),
+    ...(allowedOrigin ? { "Access-Control-Allow-Origin": allowedOrigin } : {}),
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Max-Age": "86400",
@@ -27,8 +29,8 @@ function jsonResponse(body: Record<string, unknown>, status: number, headers: He
 }
 
 function isAllowedOrigin(origin: string | null): boolean {
-  if (!allowedOrigins.length) return false;
-  return origin === null || allowedOrigins.includes(origin.replace(/\/$/, ""));
+  if (!origin || !allowedOrigins.length) return false;
+  return allowedOrigins.includes(origin.replace(/\/$/, ""));
 }
 
 async function hmacHex(secret: string, value: string): Promise<string> {
