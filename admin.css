@@ -117,6 +117,8 @@
     width: min(800px, 90vw);
     box-shadow: var(--shadow-md);
     background: var(--paper);
+    max-height: 90vh;     /* ← جديد */
+    overflow-y: auto;     /* ← جديد */
 }
 
 .edit-dialog::backdrop {

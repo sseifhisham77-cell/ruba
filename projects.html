@@ -8,10 +8,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=3" />
     <script src="supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="demo-projects.js"></script>
+    <script src="demo-projects.js?v=3"></script>
 </head>
 
 <body>
@@ -47,6 +47,7 @@
                 <a class="underlined-link" href="index.html" style="margin-top:0">العودة للرئيسية <span>←</span></a>
             </div>
 
+            <p class="projects-data-notice" id="all-projects-notice" role="status" aria-live="polite" hidden></p>
             <div class="project-grid" id="all-projects-grid" aria-live="polite"></div>
             <p class="projects-empty" id="all-projects-empty" hidden>لا توجد مشروعات متاحة حالياً.</p>
         </div>
@@ -90,17 +91,29 @@
         const empty = document.getElementById("all-projects-empty");
         if (!grid) return;
         let published = [];
+        let projectLoadError = !client;
         if (client) {
             try {
-                const { data } = await client
+                const { data, error } = await client
                     .from("projects")
                     .select("id,name,city,category,summary,cover_image_url,status,display_order")
                     .eq("is_published", true)
                     .order("display_order", { ascending: true });
+                if (error) throw error;
                 published = data ?? [];
-            } catch { published = []; }
+            } catch { published = []; projectLoadError = true; }
         }
         const all = published.length ? published : (window.ROBA_DEMO_PROJECTS ?? []);
+        const notice = document.getElementById("all-projects-notice");
+        if (notice) {
+            const showingDemo = all.some((project) => project.demo);
+            notice.hidden = !showingDemo;
+            notice.textContent = showingDemo
+                ? (projectLoadError
+                    ? "تعذر تحميل المشروعات المنشورة. المعروض الآن بيانات تجريبية للتوضيح فقط، ولا تمثل عروضًا متاحة."
+                    : "المعروض الآن بيانات تجريبية للتوضيح فقط، ولا تمثل عروضًا متاحة.")
+                : "";
+        }
         if (!all.length) {
             if (empty) empty.hidden = false;
             return;
@@ -111,6 +124,7 @@
                 <div class="project-image-wrap">
                     <a class="project-image project-live-${(index % 4) + 1}" href="index.html#contact">
                         ${p.cover_image_url ? `<img src="${escapeHTML(p.cover_image_url)}" alt="${escapeHTML(p.name)}" loading="lazy">` : ""}
+                        ${p.demo ? `<span class="project-demo-badge">بيانات تجريبية</span>` : ""}
                         <span class="project-arrow">↖</span>
                         ${p.status ? `<span class="project-status-badge">${escapeHTML(p.status)}</span>` : ""}
                     </a>

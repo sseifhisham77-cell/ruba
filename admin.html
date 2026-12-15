@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="account.css">
-    <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="account.css?v=3">
+    <link rel="stylesheet" href="admin.css?v=3">
     <script src="supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -90,6 +90,8 @@
                 <label>العائد المتوقع <input type="text" name="expected_return"></label>
                 <label>أقل مبلغ استثمار <input type="number" name="min_investment"></label>
                 <label>ترتيب العرض <input type="number" name="display_order"></label>
+                <label>نسبة الإنجاز % <input type="number" name="progress" min="0" max="100" step="1"></label>
+                <label>التسليم المتوقع <input type="date" name="delivery"></label>
                 <label class="checkbox-label">
                     <input type="checkbox" name="is_published"> نشر المشروع في الموقع
                 </label>
@@ -101,7 +103,7 @@
         </form>
     </dialog>
 
-    <script src="admin.js"></script>
+    <script src="admin.js?v=3"></script>
 </body>
 
 </html> 

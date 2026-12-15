@@ -112,6 +112,7 @@ if (supabaseClient) {
         }
         if (["INITIAL_SESSION", "SIGNED_IN", "SIGNED_OUT", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event)) {
             setTimeout(() => setClientSession(session), 0);
+            setTimeout(() => updateAdminButton(session?.user ?? null), 0);
         }
         if (event === "SIGNED_IN" && session?.user) {
             localStorage.setItem("roba_logged_in", "true");
@@ -220,10 +221,20 @@ async function submitRequest(formElement, payload, fallbackSubject, fallbackBody
         formElement.dataset.requestFingerprint = JSON.stringify(payload);
     }
     headers["X-Request-ID"] = formElement.dataset.requestId;
+
+    // ✅ إصلاح #11: AbortSignal.timeout مع fallback للمتصفحات القديمة
+    const timeoutSignal = typeof AbortSignal.timeout === "function"
+        ? AbortSignal.timeout(12_000)
+        : (() => {
+            const controller = new AbortController();
+            setTimeout(() => controller.abort(), 12_000);
+            return controller.signal;
+        })();
+
     let response;
     try {
         response = await fetch(`${supabaseUrl}/functions/v1/submit-request`, {
-            method: "POST", headers, body: requestBody, signal: AbortSignal.timeout(12_000)
+            method: "POST", headers, body: requestBody, signal: timeoutSignal
         });
     } catch (error) { resetCaptcha(formElement); throw error; }
     const result = await response.json().catch(() => ({}));
@@ -310,17 +321,24 @@ function initializeTurnstile() {
 
 // ========== Project helpers ==========
 function addProjectOptions(projects) {
+    const publishedProjects = projects.filter((project) => isUUID(project.id));
     document.querySelectorAll('select[name="project"]').forEach((select) => {
         const first = select.querySelector("option");
         select.replaceChildren();
         if (first) select.append(first);
-        projects.forEach((project) => {
-            if (!isUUID(project.id)) return;
+        publishedProjects.forEach((project) => {
             const option = document.createElement("option");
             option.value = project.id;
             option.textContent = project.name;
             select.append(option);
         });
+        if (!publishedProjects.length) {
+            const unavailable = document.createElement("option");
+            unavailable.value = "";
+            unavailable.disabled = true;
+            unavailable.textContent = "لا توجد مشروعات منشورة للاختيار حاليًا";
+            select.append(unavailable);
+        }
     });
 }
 function addSkeletons(container, count, className) {
@@ -391,6 +409,7 @@ function renderProjectCard(project, index) {
         img.loading = "lazy";
         link.append(img);
     }
+    if (project.demo) link.append(textNode("span", "project-demo-badge", "بيانات تجريبية"));
     link.append(textNode("span", "project-arrow", "↖"));
     if (project.status) link.append(textNode("span", "project-status-badge", project.status));
     link.addEventListener("click", (event) => {
@@ -421,17 +440,32 @@ async function loadPublishedProjects() {
     if (!grid) return;
     addSkeletons(grid, 3, "project-skeleton");
     let projects = [];
+    let projectLoadError = !supabaseClient;
     if (supabaseClient) {
         try {
-            const { data } = await withTimeout(supabaseClient
+            const { data, error } = await withTimeout(supabaseClient
                 .from("projects")
                 .select("id,name,city,category,summary,cover_image_url,progress,status,delivery,display_order")
                 .eq("is_published", true)
                 .order("display_order", { ascending: true }));
+            if (error) throw error;
             projects = data ?? [];
-        } catch { projects = []; }
+        } catch {
+            projects = [];
+            projectLoadError = true;
+        }
     }
     const list = projects.length ? projects : (window.ROBA_DEMO_PROJECTS ?? []);
+    const dataNotice = document.getElementById("projects-data-notice");
+    if (dataNotice) {
+        const showingDemo = list.some((project) => project.demo);
+        dataNotice.hidden = !showingDemo;
+        dataNotice.textContent = showingDemo
+            ? (projectLoadError
+                ? "تعذر تحميل المشروعات المنشورة. المعروض الآن بيانات تجريبية للتوضيح فقط، ولا تمثل عروضًا متاحة."
+                : "المعروض الآن بيانات تجريبية للتوضيح فقط، ولا تمثل عروضًا متاحة.")
+            : "";
+    }
     clearSkeletons(grid);
     grid.replaceChildren();
     if (!list.length) { if (empty) empty.hidden = false; return; }
@@ -458,6 +492,9 @@ function openProjectDialog(project) {
     const facts = document.getElementById("project-dialog-facts");
     const milestones = document.getElementById("project-dialog-milestones");
     const note = document.getElementById("project-dialog-note");
+    const actionTabs = document.querySelector(".project-action-tabs");
+    const actionHint = document.getElementById("project-action-hint");
+    const demoActionWarning = document.getElementById("project-action-demo-warning");
 
     if (cover) {
         if (project.cover_image_url) {
@@ -509,7 +546,14 @@ function openProjectDialog(project) {
             }));
             milestones.hidden = list.length === 0;
         }
-        if (note) note.hidden = !project.demo;
+    }
+    if (note) note.hidden = !project.demo;
+    if (actionTabs) actionTabs.hidden = Boolean(project.demo);
+    if (projectActionForm) projectActionForm.hidden = Boolean(project.demo);
+    if (demoActionWarning) demoActionWarning.hidden = !project.demo;
+    if (actionHint) {
+        actionHint.hidden = Boolean(project.demo);
+        actionHint.textContent = "";
     }
     if (projectActionForm) {
         projectActionForm.reset();
@@ -517,6 +561,7 @@ function openProjectDialog(project) {
         if (messageEl) messageEl.textContent = "";
     }
     updateIntentTabs();
+    if (!project.demo && actionHint) actionHint.hidden = false;
     if (!projectDialog.open) projectDialog.showModal();
     setTimeout(renderVisibleTurnstiles, 100);
 }
@@ -597,6 +642,10 @@ function renderGallery() {
     }
     const current = items[galleryState.index];
     track.replaceChildren();
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "gallery-item";
+
     if (current.type === "video") {
         const video = document.createElement("video");
         video.src = current.url;
@@ -604,19 +653,20 @@ function renderGallery() {
         video.autoplay = true;
         video.playsInline = true;
         if (current.poster) video.poster = current.poster;
-        video.className = "gallery-media";
-        track.append(video);
+        wrapper.append(video);
     } else {
         const img = document.createElement("img");
         img.src = current.url;
         img.alt = "";
-        img.className = "gallery-media";
-        track.append(img);
+        wrapper.append(img);
     }
+    track.append(wrapper);
+
     dots.replaceChildren(...items.map((_, i) => {
         const dot = document.createElement("button");
         dot.type = "button";
-        dot.className = `gallery-dot${i === galleryState.index ? " active" : ""}`;
+        dot.className = "gallery-dot";
+        dot.setAttribute("aria-current", i === galleryState.index ? "true" : "false");
         dot.setAttribute("aria-label", `عرض العنصر ${i + 1}`);
         dot.addEventListener("click", () => { galleryState.index = i; renderGallery(); });
         return dot;
@@ -655,16 +705,28 @@ function setClientAuthMode(mode) {
     const password = document.getElementById("client-login-password");
     const nameInput = document.getElementById("client-register-name");
     const phoneInput = document.getElementById("client-number");
+    const usernameInput = document.getElementById("client-username");
+    const identifierInput = document.getElementById("client-email");
+    const identifierLabel = document.getElementById("client-identifier-label");
+
     if (title) title.textContent = clientAuthMode === "register" ? "إنشاء حساب جديد" : "تسجيل الدخول";
     if (intro) intro.textContent = clientAuthMode === "register"
-        ? "أنشئ حسابك لمتابعة مشروعاتك ومواعيدك." : "أدخل بريدك الإلكتروني وكلمة المرور.";
+        ? "أنشئ حسابك لمتابعة مشروعاتك ومواعيدك." : "أدخل بريدك الإلكتروني أو اسم المستخدم وكلمة المرور.";
     if (submit) submit.innerHTML = (clientAuthMode === "register" ? "إنشاء الحساب" : "تسجيل الدخول") + ' <span>←</span>';
     if (toggle) toggle.textContent = clientAuthMode === "register" ? "لديك حساب؟ سجّل الدخول" : "ليس لديك حساب؟ أنشئ حسابًا جديدًا";
     if (registerFields) registerFields.hidden = clientAuthMode !== "register";
     if (forgot) forgot.hidden = clientAuthMode === "register";
     if (password) password.autocomplete = clientAuthMode === "register" ? "new-password" : "current-password";
+    if (identifierInput) {
+        identifierInput.type = clientAuthMode === "register" ? "email" : "text";
+        identifierInput.inputMode = clientAuthMode === "register" ? "email" : "text";
+        identifierInput.autocomplete = clientAuthMode === "register" ? "email" : "username";
+        identifierInput.placeholder = clientAuthMode === "register" ? "email@example.com" : "البريد الإلكتروني أو اسم المستخدم";
+    }
+    if (identifierLabel) identifierLabel.textContent = clientAuthMode === "register" ? "البريد الإلكتروني" : "البريد الإلكتروني أو اسم المستخدم";
     if (nameInput) nameInput.required = clientAuthMode === "register";
     if (phoneInput) phoneInput.required = clientAuthMode === "register";
+    if (usernameInput) usernameInput.required = clientAuthMode === "register";
 }
 clientAuthModeToggle?.addEventListener("click", () => {
     setClientAuthMode(clientAuthMode === "login" ? "register" : "login");
@@ -672,14 +734,26 @@ clientAuthModeToggle?.addEventListener("click", () => {
 document.getElementById("forgot-password-btn")?.addEventListener("click", async () => {
     const email = document.getElementById("client-email")?.value.trim();
     const statusEl = document.getElementById("client-login-status");
-    if (!email) { if (statusEl) { statusEl.textContent = "أدخل بريدك الإلكتروني أولاً."; statusEl.style.color = "#a3231b"; } return; }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        if (statusEl) { statusEl.textContent = "أدخل بريدك الإلكتروني لإرسال رابط إعادة التعيين."; statusEl.style.color = "#a3231b"; }
+        return;
+    }
     if (!supabaseClient) return;
+    const captchaToken = captchaFor(clientLoginForm);
+    if (backendConfig.turnstileSiteKey && !captchaToken) {
+        if (statusEl) { statusEl.textContent = "أكمل خطوة التحقق الأمني أولاً."; statusEl.style.color = "#a3231b"; }
+        return;
+    }
     try {
-        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password.html` });
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+            redirectTo: `${window.location.origin}/reset-password.html`, captchaToken
+        });
         if (error) throw error;
         if (statusEl) { statusEl.textContent = "تم إرسال رابط إعادة التعيين إلى بريدك."; statusEl.style.color = "#1c6b3a"; }
     } catch (error) {
         if (statusEl) { statusEl.textContent = authErrorMessage(error); statusEl.style.color = "#a3231b"; }
+    } finally {
+        resetCaptcha(clientLoginForm);
     }
 });
 document.querySelector("#client-auth-dialog .client-dialog-close")?.addEventListener("click", () => clientAuthDialog?.close());
@@ -693,7 +767,7 @@ clientLoginForm?.addEventListener("submit", async (e) => {
         if (statusEl) { statusEl.textContent = "الاتصال بقاعدة البيانات غير متاح."; statusEl.style.color = "#a3231b"; }
         return;
     }
-    const email = document.getElementById("client-email").value.trim();
+    const identifier = document.getElementById("client-email").value.trim();
     const password = document.getElementById("client-login-password").value;
     const captchaToken = captchaFor(clientLoginForm);
     if (backendConfig.turnstileSiteKey && !captchaToken) {
@@ -705,27 +779,46 @@ clientLoginForm?.addEventListener("submit", async (e) => {
     sessionStorage.setItem("login_source", "site");
     try {
         if (clientAuthMode === "register") {
+            const email = identifier;
             const fullName = document.getElementById("client-register-name")?.value.trim();
             const phone = document.getElementById("client-number")?.value.trim();
+            const username = document.getElementById("client-username")?.value.trim().toLowerCase();
+
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("أدخل بريدًا إلكترونيًا صحيحًا.");
             if (!fullName || fullName.length < 2) throw new Error("الاسم قصير جدًا.");
-            const options = { data: { full_name: fullName, phone } };
+            if (!username || !/^[a-z0-9_.-]{3,32}$/.test(username)) {
+                throw new Error("اسم المستخدم يجب أن يكون 3-32 حرفًا (حروف إنجليزية، أرقام، _ . -).");
+            }
+
+            const options = { data: { full_name: fullName, phone, username } };
             if (captchaToken) options.captchaToken = captchaToken;
             const { data, error } = await supabaseClient.auth.signUp({ email, password, options });
             if (error) throw error;
+
             if (!data?.session) {
-                const signInOptions = captchaToken ? { captchaToken } : undefined;
-                const { error: signInError } = await supabaseClient.auth.signInWithPassword({
-                    email, password, ...(signInOptions ? { options: signInOptions } : {})
-                });
-                if (signInError) {
-                    if (statusEl) { statusEl.textContent = "تم إنشاء الحساب. يرجى تأكيد بريدك الإلكتروني."; statusEl.style.color = "#1c6b3a"; }
-                }
+                if (statusEl) { statusEl.textContent = "تم إنشاء الحساب. يرجى تأكيد بريدك الإلكتروني."; statusEl.style.color = "#1c6b3a"; }
+                return;
             }
         } else {
-            const authOptions = {};
-            if (captchaToken) authOptions.captchaToken = captchaToken;
-            const { error } = await supabaseClient.auth.signInWithPassword({ email, password, options: authOptions });
-            if (error) throw error;
+            if (!identifier || !password) throw new Error("أدخل بيانات تسجيل الدخول.");
+            if (identifier.includes("@")) {
+                const authOptions = {};
+                if (captchaToken) authOptions.captchaToken = captchaToken;
+                const { error } = await supabaseClient.auth.signInWithPassword({ email: identifier, password, options: authOptions });
+                if (error) throw error;
+            } else {
+                const { data, error } = await supabaseClient.functions.invoke("username-login", {
+                    body: { username: identifier.toLowerCase(), password, captcha_token: captchaToken }
+                });
+                if (error || !data?.session?.access_token || !data?.session?.refresh_token) {
+                    throw new Error("تعذر تسجيل الدخول. تحقق من البيانات وحاول مجددًا.");
+                }
+                const { error: sessionError } = await supabaseClient.auth.setSession({
+                    access_token: data.session.access_token,
+                    refresh_token: data.session.refresh_token
+                });
+                if (sessionError) throw sessionError;
+            }
         }
     } catch (error) {
         sessionStorage.removeItem("login_source");
@@ -774,7 +867,7 @@ async function loadClientDashboard(user) {
         const results = await Promise.allSettled([
             withTimeout(supabaseClient
                 .from("project_access")
-                .select("project_id,projects(id,name,city,summary,progress,status,delivery,project_milestones(title,state,progress))")
+                .select("project_id,projects(id,name,city,summary,progress,status,delivery)")
                 .eq("user_id", user.id)),
             withTimeout(supabaseClient
                 .from("appointment_requests")
@@ -795,7 +888,7 @@ async function loadClientDashboard(user) {
                 projectList.hidden = false;
                 projects.forEach((p) => {
                     const card = document.createElement("div");
-                    card.className = "client-project-card";
+                    card.className = "client-project-item";
                     const title = textNode("h4", "", p.name || "مشروع");
                     const meta = textNode("p", "", [p.city, p.status].filter(Boolean).join(" · "));
                     const bar = document.createElement("progress");

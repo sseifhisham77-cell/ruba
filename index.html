@@ -20,11 +20,11 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=2" />
-    <script src="supabase-config.js?v=2"></script>
+    <link rel="stylesheet" href="style.css?v=3" />
+    <script src="supabase-config.js?v=3"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="demo-projects.js?v=2"></script>
-    <script src="script.js?v=2" defer></script>
+    <script src="demo-projects.js?v=3"></script>
+    <script src="script.js?v=3" defer></script>
 </head>
 
 <body>
@@ -172,6 +172,7 @@
                         <span>←</span></a>
                 </div>
 
+                <p class="projects-data-notice" id="projects-data-notice" role="status" aria-live="polite" hidden></p>
                 <div class="project-grid" id="project-grid" aria-live="polite" aria-busy="true"></div>
                 <p class="projects-empty" id="projects-empty" hidden>ستظهر المشروعات المنشورة هنا. تواصل معنا لمعرفة
                     التفاصيل.</p>
@@ -204,11 +205,9 @@
                             <article class="portal-card docs-card">
                                 <div class="portal-card-top"><span>مركز المستندات</span><span class="doc-icon">▤</span>
                                 </div>
-                                <p class="portal-muted">ملفات العقود والمخططات الخاصة بمشروعاتك.</p>
-                                <div class="doc-placeholder" id="client-documents-empty"><span>PDF</span><span><b>لا
-                                            توجد مستندات متاحة</b>
-                                        <small>ستظهر ملفات العقود والمخططات هنا فور رفعها من
-                                            الفريق</small></span><span>⌕</span></div>
+                                <p class="portal-muted">ميزة عرض مستندات المشروع غير مفعّلة في هذه النسخة.</p>
+                                <div class="doc-placeholder" id="client-documents-empty"><span>PDF</span><span><b>مركز المستندات غير متاح حاليًا</b>
+                                        <small>تواصل مع فريق رُبى للحصول على مستندات مشروعك.</small></span><span>⌕</span></div>
                                 <div class="client-document-list" id="client-document-list"></div>
                             </article>
                         </div>
@@ -224,7 +223,7 @@
                                         <option value="follow_up">متابعة طلب</option>
                                     </select></label>
                                 <label>المشروع<select name="project">
-                                        <option value="">كل المشروعات</option>
+                                        <option value="">بدون تحديد مشروع (اختياري)</option>
                                     </select></label>
                                 <label>الاسم<input type="text" name="name" placeholder="اسمك الكامل" required></label>
                                 <label>رقم الهاتف<input type="tel" name="phone" placeholder="+20" required></label>
@@ -350,15 +349,20 @@
             </div>
             <p id="client-auth-intro">أدخل بريدك الإلكتروني وكلمة المرور.</p>
             <form id="client-login-form" class="client-login-form">
-                <div id="client-register-fields" hidden style="display:grid; gap:12px;">
-                    <label for="client-register-name">الاسم الكامل</label>
-                    <input id="client-register-name" name="full_name" type="text" autocomplete="name" minlength="2"
-                        maxlength="120" placeholder="اسمك الكامل">
+                    <div id="client-register-fields" hidden style="display:grid; gap:12px;">
+                        <label for="client-register-name">الاسم الكامل</label>
+                        <input id="client-register-name" name="full_name" type="text" autocomplete="name" minlength="2"
+                            maxlength="120" placeholder="اسمك الكامل">
 
-                    <label for="client-number">رقم الهاتف</label>
-                    <input id="client-number" name="phone" type="tel" autocomplete="tel" placeholder="+20">
-                </div>
-                <label for="client-email">البريد الإلكتروني</label>
+                        <label for="client-number">رقم الهاتف</label>
+                        <input id="client-number" name="phone" type="tel" autocomplete="tel" placeholder="+20">
+
+                        <label for="client-username">اسم المستخدم</label>
+                        <input id="client-username" name="username" type="text" autocomplete="username"
+                            pattern="[A-Za-z0-9_.-]{3,32}" minlength="3" maxlength="32"
+                            placeholder="مثال: ahmed_ali" dir="ltr">
+                    </div>
+                <label id="client-identifier-label" for="client-email">البريد الإلكتروني</label>
                 <input id="client-email" name="email" type="email" inputmode="email" dir="ltr" autocomplete="email"
                     placeholder="email@example.com" required>
                 <label for="client-login-password">كلمة المرور</label>
@@ -396,7 +400,7 @@
                         <progress class="roba-progress" id="project-dialog-progress" max="100" value="0"></progress>
                         <dl class="project-facts" id="project-dialog-facts"></dl>
                         <ul class="project-milestones" id="project-dialog-milestones"></ul>
-                        <p class="project-demo-note" id="project-dialog-note" hidden>بيانات تجريبية لأغراض العرض.</p>
+                        <p class="project-demo-note" id="project-dialog-note" hidden>بيانات تجريبية للتوضيح فقط؛ الأسعار ونسب الإنجاز ومواعيد التسليم ليست عروضًا فعلية.</p>
                     </div>
                 </div>
                 <section class="project-action" aria-labelledby="project-action-title">
@@ -406,6 +410,7 @@
                         <button type="button" data-intent="investment" aria-pressed="false">استثمار</button>
                     </div>
                     <p class="project-action-hint" id="project-action-hint"></p>
+                    <p class="project-action-demo-warning" id="project-action-demo-warning" role="status" hidden>هذا مشروع تجريبي؛ لا يمكن إرسال طلب حجز أو استثمار عليه.</p>
                     <form id="project-action-form" class="project-action-form">
                         <label>الاسم<input type="text" name="name" maxlength="120" placeholder="اسمك الكامل"
                                 required></label>

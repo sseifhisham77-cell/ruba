@@ -96,7 +96,7 @@
                         bar.className = "acc-progress"; bar.max = 100; bar.value = progress;
                         card.append(line, bar);
                     }
-                    const delivery = project.delivery || project.delivery_date;
+                    const delivery = project.delivery;
                     if (delivery) card.append(node("p", "acc-delivery", `التسليم المتوقع: ${monthYear(delivery)}`));
                     if (steps.length) {
                         const states = { completed: "مكتمل", in_progress: "قيد التنفيذ", upcoming: "قادم" };
@@ -121,6 +121,7 @@
                 suggestions.replaceChildren(...items.map((project) => {
                     const card = node("a", "acc-suggest");
                     card.href = "projects.html";
+                    if (project.demo) card.append(node("small", "acc-demo-label", "بيانات تجريبية"));
                     card.append(node("small", "", project.city || "مشروعات رُبى"));
                     card.append(node("h3", "", project.name), node("p", "", project.summary || "تعرف على تفاصيل المشروع."));
                     return card;

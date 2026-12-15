@@ -1,0 +1,13 @@
+# Local secrets and environment overrides
+.env
+.env.*
+!.env.example
+
+# Generated deployment and Supabase CLI state
+.vercel/
+supabase/.temp/
+
+# Local archives and editor state
+*.zip
+.DS_Store
+Thumbs.db

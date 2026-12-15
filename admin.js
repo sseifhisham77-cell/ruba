@@ -77,7 +77,7 @@ async function loadClients() {
         phoneTd.textContent = c.phone || 'غير محدد';
 
         const dateTd = document.createElement('td');
-        dateTd.textContent = new Date(c.created_at).toLocaleDateString('ar-EG');
+        dateTd.textContent = c.created_at ? new Date(c.created_at).toLocaleDateString('ar-EG') : '—';
 
         tr.append(nameTd, emailTd, phoneTd, dateTd);
         return tr;
@@ -154,10 +154,13 @@ function openEditDialog(id) {
     form.elements.expected_return.value = project.expected_return ?? '';
     form.elements.min_investment.value = project.min_investment ?? '';
     form.elements.display_order.value = project.display_order ?? 0;
+    form.elements.progress.value = project.progress ?? '';
+    form.elements.delivery.value = project.delivery ?? '';
     form.elements.is_published.checked = Boolean(project.is_published);
 
     dialog.showModal();
 }
+
 // حفظ التعديلات
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -184,6 +187,8 @@ form.addEventListener('submit', async (e) => {
         expected_return: formData.get('expected_return') || null,
         min_investment: formData.get('min_investment') ? Number(formData.get('min_investment')) : null,
         display_order: formData.get('display_order') ? Number(formData.get('display_order')) : 0,
+        progress: formData.get('progress') ? Number(formData.get('progress')) : null,
+        delivery: formData.get('delivery') || null,
         is_published: formData.get('is_published') === 'on'
     };
 
@@ -208,13 +213,13 @@ form.addEventListener('submit', async (e) => {
     }
 });
 
-dialog.addEventListener('click', (e) => {
+dialog?.addEventListener('click', (e) => {
     if (e.target === dialog) dialog.close();
 });
-document.querySelector('.close-dialog').addEventListener('click', () => dialog.close());
+document.querySelector('.close-dialog')?.addEventListener('click', () => dialog?.close());
 
 // تسجيل الخروج
-$('#logoutBtn').addEventListener('click', async () => {
+$('#logoutBtn')?.addEventListener('click', async () => {
     await client.auth.signOut();
     localStorage.removeItem("roba_logged_in");
     sessionStorage.removeItem("roba_gate_passed");
@@ -228,4 +233,4 @@ checkAdmin().then(user => {
         loadClients();
         loadProjects();
     }
-}); 
+});
