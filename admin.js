@@ -49,10 +49,14 @@ document.querySelectorAll('.admin-tab').forEach(tab => {
 // تحميل العملاء
 async function loadClients() {
     const tbody = $('#clients-table tbody');
-    const { data, error } = await client.from('client_profiles').select('*').order('created_at', { ascending: false });
+    const { data, error } = await client
+        .from('client_profiles')
+        .select('full_name, email, phone, created_at')
+        .order('created_at', { ascending: false });
 
     if (error) {
-        tbody.innerHTML = '<tr><td colspan="4">حدث خطأ في تحميل البيانات.</td></tr>';
+        console.error('تعذر تحميل بيانات العملاء:', error);
+        tbody.innerHTML = '<tr><td colspan="4">تعذر تحميل بيانات العملاء. تأكد من تطبيق ترحيل صلاحية الأدمن في قاعدة البيانات ثم أعد تحميل الصفحة.</td></tr>';
         return;
     }
 
